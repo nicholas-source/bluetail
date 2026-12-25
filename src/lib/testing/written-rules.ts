@@ -13,6 +13,9 @@ const sorted = (value: unknown): unknown =>
       : value;
 const hash = (value: object) => createHash("sha256").update(JSON.stringify(sorted(value))).digest("hex");
 
+/** NEAR answers with the same rules in its own order (seen 2026-12-25). */
+const reordered = ({ limits: { daily, per_transaction }, ...rest }: Create["policy"]) => ({ limits: { per_transaction, daily }, ...rest });
+
 const TENANT = hash({ tenant: "test" });
 
 export function writtenRules(asked: Create, agentId: string, now = Date.now()): GenerateIntentResponse {
@@ -65,7 +68,7 @@ export function writtenRules(asked: Create, agentId: string, now = Date.now()): 
     },
     preview: {
       summary: `Create agent "${asked.name}" owned by passkey ${asked.owner.credential_id.slice(0, 12)}… and install its first policy. Also let "${asked.grant.label}" (the holder of the private key with thumbprint EUQO515CZ4uHTdWiG54GDwBhumnXDUC1yPAJtWElWK4) act on this account under its policy until ${asked.grant.expires_at}. If by the time this applies another agent has bound its token or the grant has expired, the agent is created without it. This is an experimental, mainnet-only beta service. You may lose all assets you put in this wallet, or lose access to them. Keep amounts small.`,
-      policy: asked.policy,
+      policy: reordered(asked.policy),
       revision: 1,
       previous_revision: 0,
       policy_hash: hash(asked.policy),

@@ -64,6 +64,10 @@ describe("what the home key signs", () => {
   it("is never shown when it stands for other rules than the ones on screen", async () => {
     change = ({ preview }) => ((preview as { policy: { limits: object } }).policy.limits = { daily: { [USDT]: "1" } });
     await expect(rules()).rejects.toThrow();
+    for (const other of [{ actions: ["withdraw", "swap"] }, { owner_approval: true }, { frozen: true }]) {
+      change = ({ preview }) => Object.assign((preview as { policy: object }).policy, other);
+      await expect(rules()).rejects.toThrow();
+    }
     change = ({ intent }) => ((intent.payload as { challenge: string }).challenge = Buffer.alloc(32).toString("base64url"));
     await expect(rules()).rejects.toThrow();
     change = ({ preview }) => ((preview as { grant: { owner_message: { credential: object } } }).grant.owner_message.credential = { type: "public_key", jwk: {} });

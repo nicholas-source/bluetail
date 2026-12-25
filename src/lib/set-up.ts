@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { AgentApiError, verifyAgentCreateIntent, verifyPasskeyChallenge, type Intent } from "@near-intents-agent-api/sdk";
 import type { HomeAnswer, HomeKey, WhatToSign } from "./home-key.ts";
 import { read, signedByHome, write } from "./home-proof.ts";
@@ -45,8 +46,8 @@ export async function writeRules({ home, daily, phone }: { home: HomeKey; daily:
   // The key signs a hash nobody can read. These two check it stands for the rules we're about to show.
   const { grant: written } = verifyAgentCreateIntent(generated, { grant });
   if (!written || generated.intent.standard !== "webauthn" || !verifyPasskeyChallenge(generated)) throw new Error("NEAR's request doesn't match its own preview.");
-  const { limits } = generated.preview.policy!;
-  if (JSON.stringify(limits) !== JSON.stringify(policy.limits)) throw new Error("NEAR wrote down another limit.");
+  // NEAR lists the same rules in another order, so they're compared by what they say.
+  if (!isDeepStrictEqual(generated.preview.policy, policy)) throw new Error("NEAR wrote down other rules.");
 
   const seconds = Math.floor((Date.parse(generated.expires_at) - Date.now()) / 1000);
   const { intent } = generated;
