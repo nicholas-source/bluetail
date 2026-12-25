@@ -90,7 +90,11 @@ async function phoneKey(): Promise<PhoneKey> {
 async function settled(id: string, minutes = 5): Promise<StatusResponse> {
   const giveUp = Date.now() + minutes * 60_000;
   for (;;) {
-    const status = await near().getStatus(id, { waitMs: 30_000 });
+    // One question can hang (the first real payment, 2026-12-25). That says nothing about the payment, so ask again.
+    const status = await near().getStatus(id, { waitMs: 10_000, signal: AbortSignal.timeout(15_000) }).catch((error: unknown) => {
+      if (error instanceof AgentApiError || Date.now() > giveUp) throw error;
+    });
+    if (!status) continue;
     if (!["PROCESSING", "QUEUED", "PENDING_DEPOSIT", "UNCERTAIN"].includes(status.status)) return status;
     if (Date.now() > giveUp) return status;
     await sleep(1_000);
@@ -290,7 +294,9 @@ async function bnbChain(method: string, params: unknown[]) {
 
 /** Everything here is public: no partner key, and nothing a stranger couldn't fetch. */
 async function look() {
-  const { account } = wallet();
+  const { id, account } = wallet();
+  const chain = await bnbChain("eth_chainId", []);
+  if (chain !== "0x38") throw new Error("That isn't BNB Chain.");
   if (state.deposit?.address) {
     const response = await fetch(`https://1click.chaindefuser.com/v0/status?depositAddress=${state.deposit.address}`);
     const seen = await response.text();
@@ -305,9 +311,11 @@ async function look() {
       say(`Payout ${tx}: BNB Chain doesn't know it.`);
       continue;
     }
-    const text = JSON.stringify(receipt).toLowerCase();
-    const linked = state.deposit?.address ? text.includes(state.deposit.address.toLowerCase().replace("0x", "")) : false;
-    say(`Payout ${tx}: from ${receipt.from}, through ${receipt.to}. It ${linked ? "NAMES" : "doesn't name"} the deposit address.`);
+    // Everything BNB Chain keeps about it, the input included. An account can be written as bytes or as text.
+    const text = (JSON.stringify(receipt) + JSON.stringify(await bnbChain("eth_getTransactionByHash", [tx]))).toLowerCase();
+    const ours = { "deposit address": state.deposit?.address?.toLowerCase().replace("0x", ""), "wallet's account": account, wallet: id };
+    const named = Object.entries(ours).filter(([, value]) => value && (text.includes(value) || text.includes(Buffer.from(value).toString("hex"))));
+    say(`Payout ${tx}: from ${receipt.from}, through ${receipt.to}. It ${named.length ? `NAMES the ${named.map(([name]) => name).join(" and the ")}` : "names neither the wallet, its account nor its deposit address"}.`);
   }
 }
 

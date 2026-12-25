@@ -115,6 +115,17 @@ describe("nothing a phone or the public page receives shows the balance", () => 
     expect(await response.json()).toEqual({ state: "arrived", tx: null, got: null });
   });
 
+  it("a question about a payment that hangs: dropped after 15 seconds, so the page can ask again", async () => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => timeout(ms === 15_000 ? 10 : ms));
+    vi.stubGlobal("fetch", vi.fn((_: unknown, { signal }: RequestInit) => new Promise((_resolve, reject) => {
+      signal!.addEventListener("abort", () => reject(signal!.reason));
+    })));
+    const response = await follow(request(), { params: Promise.resolve({ id: WALLET, payment: PAYMENT }) });
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('{"error":"unreadable"}');
+  });
+
   it("someone else's payment", async () => {
     answers.status = () => Response.json({ ...withdraw("SUCCESS"), agent_id: "d".repeat(64) });
     expect((await follow(request(), { params: Promise.resolve({ id: WALLET, payment: PAYMENT }) })).status).toBe(404);
