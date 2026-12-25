@@ -8,7 +8,7 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 
 | # | Claim (word for word) | Appears in | Proof | Status | Checked |
 |---|---|---|---|---|---|
-| C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | E-002, E-005, E-013, E-014. Still to do: the same from a key made on a real phone | qualified: on NEAR's real service, with keys made in software | 2026-12-25 |
+| C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | E-002, E-005, E-013, E-014, E-019. Still to do: a refusal by NEAR of a key made on a real phone | qualified: a real iPhone paid within its limit; the refusals are of keys made in software | 2026-12-25 |
 | C-2 | Only the home key can raise the limit, and it isn't on the phone. | Site, README | Needs the live test, plus a test that a synced passkey is refused | unverified | 2026-12-25 |
 | C-3 | Our server can pass a payment on or drop it, but can't change it. | README | E-012: NEAR refuses a payment whose amount or address changed after signing | verified | 2026-12-25 |
 | C-4 | The payout on BscScan doesn't lead back to your savings. | Site, README, film | E-014: two real payouts | qualified: say "on BscScan", and keep the README's limit about pairing by time and amount | 2026-12-25 |
@@ -42,3 +42,4 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 | E-016 | 2026-12-25 | A home key that can copy itself is refused, both when it signs the rules and when it opens home. NEAR's answers are stand-ins | `pnpm test` (see `src/lib/set-up.test.ts`, `src/lib/home-proof.test.ts`) | `bc82815` |
 | E-017 | 2026-12-25 | Notes between the computer and the phone can't be read or swapped without the code's secret, and both screens get the same check number | `pnpm test` (see `src/lib/pair.test.ts`) | `bc82815` |
 | E-018 | 2026-12-25 | Home opens only for a key NEAR has on record as the wallet's owner, never for a wallet's ID | `pnpm test` (see `src/lib/home.test.ts`, `src/lib/home-proof.test.ts`) | `bc82815` |
+| E-019 | 2026-12-25 | Through the live site, a Mac's home key made a wallet on NEAR's real service, an iPhone's own key paid $0.20 from it in 27 seconds, and "left today" went from $0.50 to $0.30 | [Capture](evidence/2026-12-25-a-real-phone.md) | `9ebe277` |
