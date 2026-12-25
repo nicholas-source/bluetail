@@ -1,4 +1,5 @@
 import type { StatusResponse } from "@near-intents-agent-api/sdk";
+import { isUnused } from "./chain.ts";
 import { near } from "./near.ts";
 import { USDT } from "./usdt.ts";
 
@@ -14,11 +15,14 @@ function usable(item: StatusResponse): Receive | null {
   return { address, until };
 }
 
-/** An address nobody has paid yet, or a new one: NEAR gives a wallet 100 a day, so they aren't wasted. */
+/**
+ * An address nobody has paid yet, or a new one: NEAR gives a wallet 100 a day, so they aren't wasted.
+ * NEAR's history can go on calling a paid address unpaid for minutes, so BNB Chain has the last word.
+ */
 export async function addressFor(walletId: string): Promise<Receive> {
   const { data } = await near().getHistory(walletId, { limit: 100, include_unpaid: true });
   const open = data.map(usable).find((found) => found && Date.parse(found.until) > Date.now() + SPARE);
-  if (open) return open;
+  if (open && (await isUnused(open.address))) return open;
   const made = usable(await near().deposit(walletId, { origin_asset: USDT }));
   if (!made) throw new Error("NEAR gave no address.");
   return made;

@@ -176,7 +176,7 @@ function MakeKey({ onMade }: { onMade: (home: HomeKey) => void }) {
     <>
       <p className="text-pretty">Your computer makes a key and keeps it. Only this key can change what your phone may send. If you lose it, nobody can change the rules again, and neither can we.</p>
       <p className="mt-3 text-pretty">
-        When it asks where to save the key, choose <strong className="font-bold">this computer</strong> or a <strong className="font-bold">security key</strong>.
+        When it asks where to save the key, choose <strong className="font-bold">this computer</strong> or a <strong className="font-bold">security key</strong>. Chrome on a Mac calls this computer “Your Chrome profile”.
       </p>
       <Trouble>{why && <><strong className="font-bold">{NO_KEY[why].title}</strong> {NO_KEY[why].text}</>}</Trouble>
       <Main busy={busy} onClick={() => void go()}>
@@ -408,7 +408,7 @@ function Finish({ daily }: { daily: string }) {
     <section className="panel-home">
       <p className="text-lede text-pretty">Up to {show(daily)} in any 24 hours. Everything you add stays here, and your phone won’t show it.</p>
       <h2 className="mt-6 font-display text-h2 font-bold">{units > 0n ? `${show(showUsdt(units))} is at home` : "Add money"}</h2>
-      <div className="mt-2">{units > 0n ? <p>It arrived, and it’s yours to spend a little at a time.</p> : <AddMoney />}</div>
+      <div className="mt-2">{units > 0n ? <p>It arrived, and it’s yours to spend a little at a time.</p> : <AddMoney units="0" />}</div>
       <Link href="/home/yours" className={`mt-6 ${units > 0n ? "button-main" : "button-quiet"}`} onClick={() => sessionStorage.removeItem(DRAFT)}>
         See what’s at home
       </Link>

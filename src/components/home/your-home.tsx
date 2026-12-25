@@ -135,7 +135,7 @@ function Opened({ home, stale, onLock }: { home: Home; stale: boolean; onLock: (
           {adding ? (
             <div className="mt-6">
               <h2 className="mb-2 font-display text-h2 font-bold">Add money</h2>
-              <AddMoney />
+              <AddMoney units={home.units} />
             </div>
           ) : (
             <button type="button" className="button-main mt-5" onClick={() => setAdding(true)}>

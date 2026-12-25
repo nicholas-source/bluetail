@@ -237,10 +237,13 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
       if (read) setToday(read);
       setStale(!read);
       setState(next);
-      if (next.at === "arrived") setTyped({ amount: "", address: "" });
+      if (next.at === "arrived" || next.at === "unclear") setTyped({ amount: "", address: "" });
     },
     [refresh],
   );
+
+  // The payment being written. It's over once it's sent, and the browser's Forward button can't bring it back.
+  const draft = useRef(0);
 
   const visit = useRef(0);
   useEffect(() => {
@@ -253,7 +256,10 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
     const timer = setInterval(() => void look(), POLL);
     const seen = () => void look();
     // The phone's own back gesture goes back a view, not out of the wallet.
-    const back = (event: PopStateEvent) => change(() => setView((event.state?.view as View | undefined) ?? "main"));
+    const back = ({ state }: PopStateEvent) => {
+      const over = state?.draft !== undefined && state.draft !== draft.current;
+      change(() => setView(over ? "main" : ((state?.view as View | undefined) ?? "main")));
+    };
     document.addEventListener("visibilitychange", seen);
     window.addEventListener("popstate", back);
     return () => {
@@ -266,12 +272,15 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
   }, [tell, wallet]);
 
   const open = (next: View) => {
-    history.pushState({ view: next }, "");
+    if (next === "send") draft.current = Date.now();
+    history.pushState(next === "receive" ? { view: next } : { view: next, draft: draft.current }, "");
     change(() => setView(next));
   };
   const back = () => history.back();
 
   function send(amount: string, address: string) {
+    if (busy || !draft.current) return; // pressed twice, before the coin was back
+    draft.current = 0;
     const mine = visit.current;
     history.go(-2); // back to the coin, where the answer shows
     void pay(amount, address, pickUp(wallet), drawer, tell, pauseWhile(() => mine === visit.current));

@@ -63,6 +63,9 @@ export async function pay(amount: string, recipient: string, pickUp: PickUp, dra
 }
 
 async function start(amount: string, recipient: string, own: boolean, picked: Picked, pickUp: PickUp, drawer: Drawer, tell: Tell, pause: typeof wait) {
+  // One at a time: a second press, or another tab, joins the payment on its way. Nothing may wait
+  // between this line and the save, or two presses could both get past it.
+  if (drawer.load()) return resume(drawer, tell, pause, pickUp);
   const { walletId, grantId } = picked.phone;
   const body = JSON.stringify({
     asset: USDT,

@@ -152,12 +152,14 @@ describe("taking money", () => {
 
 describe("paying from an owner's phone", () => {
   const ADDRESS = `0x${"d".repeat(40)}`;
+  const from = async (grantId: string) => {
+    const key = await createPhoneKey();
+    return async () => ({ phone: { walletId: WALLET, grantId, payTo: "https://near.test/withdraw" }, key, clockError: 0 });
+  };
 
   it("signs with the phone's own key and never asks for the public one", async () => {
     script([{ result: "sent", id: "op_1" }], [{ state: "arrived", tx: null, got: null }]);
-    const key = await createPhoneKey();
-    const pickUp = async () => ({ phone: { walletId: WALLET, grantId: "grant_2", payTo: "https://near.test/withdraw" }, key, clockError: 0 });
-    await pay("2", ADDRESS, pickUp, drawer, tell, noWait);
+    await pay("2", ADDRESS, await from("grant_2"), drawer, tell, noWait);
     expect(told.at(-1)).toMatchObject({ at: "arrived", amount: "2", own: true });
     expect(JSON.parse(sent[0]!.body)).toMatchObject({ recipient: ADDRESS, amount: "2000000000000000000" });
     expect(saved[0]).toMatchObject({ grantId: "grant_2" });
@@ -169,5 +171,23 @@ describe("paying from an owner's phone", () => {
     await pay("2", ADDRESS, () => Promise.reject(new Error()), drawer, tell, noWait);
     expect(told.at(-1)).toEqual({ at: "not_sent", amount: "2" });
     expect(sent).toEqual([]);
+  });
+
+  it("sends once when Send is pressed twice", async () => {
+    script([{ result: "sent", id: "op_1" }], [{ state: "arrived", tx: null, got: null }]);
+    const pickUp = await from("grant_1");
+    await Promise.all([pay("2", ADDRESS, pickUp, drawer, tell, noWait), pay("2", ADDRESS, pickUp, drawer, tell, noWait)]);
+    expect(new Set(sent.map(({ key }) => key)).size).toBe(1);
+  });
+
+  it("follows the payment on its way, from another tab or before a reload, instead of starting a second", async () => {
+    script([{ result: "sent", id: "op_2" }], [{ state: "arrived", tx: null, got: null }]);
+    const pickUp = await from("grant_1");
+    drawer.save({ walletId: WALLET, grantId: "grant_1", key: "first", body: "{}", amount: "1", own: true, id: "op_1" });
+    await pay("2", ADDRESS, pickUp, drawer, tell, noWait);
+    expect(sent).toEqual([]);
+    expect(told.at(-1)).toMatchObject({ at: "arrived", amount: "1" });
+    await pay("2", ADDRESS, pickUp, drawer, tell, noWait);
+    expect(sent).toHaveLength(1);
   });
 });

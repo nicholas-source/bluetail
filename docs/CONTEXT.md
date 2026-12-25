@@ -8,7 +8,7 @@ Verified facts about everything this project depends on, and how each was checke
 |---|---|---|---|
 | NEAR Agent API | HTTP API, mainnet only, experimental beta | `https://api.agentsonintents.com` (`NEAR_INTENTS_AGENT_API_URL`) | `GET /v1/network` answered "operational" on 2026-12-25; accepts NEAR and passkey owners |
 | NEAR transparency log | Public log of settled payments | `https://log.agentsonintents.com/checkpoint` | Its signed head read and checked against NEAR's published witness key, 2026-12-25 |
-| BNB Chain | EVM chain, ID 56 | `https://bsc-dataseed.bnbchain.org`; BscScan for links | Not read yet. The live test will |
+| BNB Chain | EVM chain, ID 56 | `https://bsc-dataseed.bnbchain.org` (`BNB_CHAIN_URL`); BscScan for links | Answers two questions in one request, 2026-12-25. `bsc-dataseed-public.bnbchain.org` refuses both |
 | Vercel | Hosting. Node 26 by default | | [Docs](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), 2026-12-25 |
 
 ## Pinned versions
@@ -82,6 +82,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 - `POST /v1/agents/{agent_id}/deposit` needs no permission. Without an amount, the address stays open for 3 days. At most 100 addresses a day.
 - Each address is for one payment. An unpaid one shows in the history only with `include_unpaid=true`, so the app reuses it instead of asking for another.
+- **NEAR's history can call a paid address unpaid for minutes** (seen 2026-12-25: 1.01 USDT could already be spent while the deposit still said `PENDING_DEPOSIT`). BNB Chain knows at once: a used address holds USDT or has sent something on, so `src/lib/chain.ts` asks it before an address is offered again.
 - A failed deposit goes back to the wallet's own balance, never to the sender.
 
 **Receipts**
@@ -128,3 +129,4 @@ Names and purposes only.
 | `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | The live test makes them |
 | `OWN_WALLETS` | `open` lets people set up their own wallet. Anything else keeps it closed (D-021) | Us |
 | `NEAR_INTENTS_AGENT_API_URL` | Optional. NEAR's API address, if it ever changes | Defaults to `https://api.agentsonintents.com` |
+| `BNB_CHAIN_URL` | Optional. Where BNB Chain is read from | Defaults to `https://bsc-dataseed.bnbchain.org` |

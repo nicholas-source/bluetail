@@ -172,6 +172,8 @@ describe("an owner's phone, which knows its wallet's ID", () => {
 
   it("gets an address to be paid at, and no word of what came in before", async () => {
     answers.history = () => Response.json({ data: [deposit({ deposit_seen_at: "2026-12-25T00:00:00Z" }), deposit({ deposit_address: `0x${"f".repeat(40)}` }, "SUCCESS"), deposit({})], next_cursor: null });
+    // BNB Chain's answer, at an address with no path: nobody has paid this one.
+    answers[""] = () => Response.json([{ id: 1, result: "0x0" }, { id: 2, result: `0x${"0".repeat(64)}` }]);
     const text = await (await asPhone(receive)).text();
     expect(JSON.parse(text)).toEqual({ address: ADDRESS, until: "2099-01-01T00:00:00Z" });
   });
