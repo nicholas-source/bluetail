@@ -1,4 +1,5 @@
 import { AgentApiError, DEFAULT_BASE_URL, createAgentApi, type StatusResponse } from "@near-intents-agent-api/sdk";
+import { addressProblem } from "./address.ts";
 import { answerForPhone, type PhoneAnswer } from "./refusal.ts";
 import { BNB_CHAIN, USDT } from "./usdt.ts";
 
@@ -26,7 +27,7 @@ const FIELDS: Record<string, (value: unknown) => boolean> = {
   asset: (value) => value === USDT,
   amount: (value) => typeof value === "string" && /^[1-9]\d{0,38}$/.test(value),
   chain: (value) => value === BNB_CHAIN,
-  recipient: (value) => typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value),
+  recipient: (value) => typeof value === "string" && addressProblem(value) === null,
   async: (value) => value === true,
 };
 

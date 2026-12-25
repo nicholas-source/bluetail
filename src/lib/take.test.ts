@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resume, take, type Drawer, type Pending, type TakeState } from "./take.ts";
+import { createPhoneKey } from "./phone-key.ts";
+import { pay, resume, take, type Drawer, type Pending, type TakeState } from "./take.ts";
 
 // Everything after the browser is scripted here: each request takes the next answer for its address.
 const WALLET = "a".repeat(64);
@@ -146,5 +147,27 @@ describe("taking money", () => {
     await take("0.10", null, drawer, tell, noWait);
     expect(told.at(-1)).toEqual({ at: "not_sent", amount: "0.10" });
     expect(saved).toEqual([]);
+  });
+});
+
+describe("paying from an owner's phone", () => {
+  const ADDRESS = `0x${"d".repeat(40)}`;
+
+  it("signs with the phone's own key and never asks for the public one", async () => {
+    script([{ result: "sent", id: "op_1" }], [{ state: "arrived", tx: null, got: null }]);
+    const key = await createPhoneKey();
+    const pickUp = async () => ({ phone: { walletId: WALLET, grantId: "grant_2", payTo: "https://near.test/withdraw" }, key, clockError: 0 });
+    await pay("2", ADDRESS, pickUp, drawer, tell, noWait);
+    expect(told.at(-1)).toMatchObject({ at: "arrived", amount: "2", own: true });
+    expect(JSON.parse(sent[0]!.body)).toMatchObject({ recipient: ADDRESS, amount: "2000000000000000000" });
+    expect(saved[0]).toMatchObject({ grantId: "grant_2" });
+    expect(vi.mocked(fetch).mock.calls.flat()).not.toContain("/api/demo/phone");
+  });
+
+  it("sends nothing when the phone can't be read", async () => {
+    script([]);
+    await pay("2", ADDRESS, () => Promise.reject(new Error()), drawer, tell, noWait);
+    expect(told.at(-1)).toEqual({ at: "not_sent", amount: "2" });
+    expect(sent).toEqual([]);
   });
 });

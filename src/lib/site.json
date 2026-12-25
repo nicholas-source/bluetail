@@ -1,5 +1,6 @@
 {
   "name": "Bluetail",
+  "origin": "https://bluetail-wallet.vercel.app",
   "thesis": "Whoever takes your phone gets today’s limit, and can’t see the rest.",
   "what": "A USDT wallet for BNB Chain, built on NEAR confidential intents.",
   "lede": "Bluetail is a USDT wallet for BNB Chain. Your phone can send a small amount each day. The key that changes that stays at home, and the rest of your money never shows on the phone.",

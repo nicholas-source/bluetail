@@ -4,6 +4,8 @@
 // https://docs.near-intents.org/integration/agent-api/workload-identity#what-a-proof-signs
 // The kit's createGrantProof does the same job, but it runs on a server with a key it can read.
 
+import { toBase64url } from "./base64url.ts";
+
 export type PublicJwk = { kty: "EC"; crv: "P-256"; x: string; y: string };
 export type PhoneKey = { privateKey: CryptoKey; publicJwk: PublicJwk };
 
@@ -27,10 +29,6 @@ const EC = { name: "ECDSA", namedCurve: "P-256" } as const;
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
-function base64url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-}
-
 const sha256 = async (text: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(text)));
 
 export async function createPhoneKey(): Promise<PhoneKey> {
@@ -43,7 +41,7 @@ export async function createPhoneKey(): Promise<PhoneKey> {
 /** The key's name in NEAR's records: its thumbprint (RFC 7638) as a URI (RFC 9278). */
 export async function keyName({ crv, kty, x, y }: PublicJwk): Promise<string> {
   const hash = await sha256(`{"crv":"${crv}","kty":"${kty}","x":"${x}","y":"${y}"}`);
-  return `urn:ietf:params:oauth:jwk-thumbprint:sha-256:${base64url(hash)}`;
+  return `urn:ietf:params:oauth:jwk-thumbprint:sha-256:${toBase64url(hash)}`;
 }
 
 /**
@@ -74,8 +72,8 @@ export async function signRequest(phone: PhoneKey, request: RequestToSign): Prom
     body_sha256: Array.from(await sha256(request.body), (byte) => byte.toString(16).padStart(2, "0")).join(""),
     idempotency_key: request.idempotencyKey,
   };
-  const part = (value: object) => base64url(utf8(JSON.stringify(value)));
+  const part = (value: object) => toBase64url(utf8(JSON.stringify(value)));
   const signed = `${part({ alg: "ES256" })}.${part(claims)}`;
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, phone.privateKey, utf8(signed));
-  return `${signed}.${base64url(lower(new Uint8Array(signature)))}`;
+  return `${signed}.${toBase64url(lower(new Uint8Array(signature)))}`;
 }

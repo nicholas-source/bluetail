@@ -3,7 +3,12 @@ import { limitPolicy } from "@/lib/limit";
 import { USDT, parseUsdt } from "@/lib/usdt";
 import { GET as readDemo } from "./demo/route";
 import { GET as pickUpPhone } from "./demo/phone/route";
+import { POST as homeAddress } from "./home/address/route";
+import { GET as readHome } from "./home/route";
+import { POST as signIn } from "./home/session/route";
+import { POST as receive } from "./wallets/[id]/address/route";
 import { GET as find, POST as pay } from "./wallets/[id]/payments/route";
+import { GET as readToday } from "./wallets/[id]/today/route";
 import { GET as follow } from "./wallets/[id]/payments/[payment]/route";
 
 // The claim's second half: whoever holds the phone can't see the rest. Every answer NEAR gives here
@@ -129,5 +134,61 @@ describe("nothing a phone or the public page receives shows the balance", () => 
   it("someone else's payment", async () => {
     answers.status = () => Response.json({ ...withdraw("SUCCESS"), agent_id: "d".repeat(64) });
     expect((await follow(request(), { params: Promise.resolve({ id: WALLET, payment: PAYMENT }) })).status).toBe(404);
+  });
+});
+
+describe("an owner's phone, which knows its wallet's ID", () => {
+  const GRANT = "grant_1";
+  const ADDRESS = `0x${"e".repeat(40)}`;
+  const live = { grant_id: GRANT, revoked_at: null, expires_at: "2099-01-01T00:00:00Z", note: BALANCE };
+  const deposit = (details: object, status = "PENDING_DEPOSIT") => ({
+    ...withdraw(status),
+    type: "deposit",
+    details: { deposit_address: ADDRESS, expires_at: "2099-01-01T00:00:00Z", amount_in: BALANCE, ...details },
+  });
+  const asPhone = (ask: typeof readToday | typeof receive, grant = GRANT) => ask(new Request(`https://bluetail.test/?phone=${grant}`), { params: Promise.resolve({ id: WALLET }) });
+
+  beforeEach(() => {
+    vi.stubEnv("OWN_WALLETS", "open");
+    answers.grants = () => Response.json({ data: [live] });
+  });
+
+  it("is told what's left today, and nothing about the rest", async () => {
+    const text = await (await asPhone(readToday)).text();
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["now", "payTo", "today"]);
+    expect(JSON.parse(text).today).toMatchObject({ left: "0.90", limit: "1.00" });
+    expect(text).not.toMatch(TELLS);
+  });
+
+  it.each([
+    ["cancelled", { ...live, revoked_at: "2026-12-25T00:00:00Z" }],
+    ["out of time", { ...live, expires_at: "2020-01-01T00:00:00Z" }],
+    ["somebody else's", { ...live, grant_id: "grant_2" }],
+  ])("is told nothing at all once it's %s", async (_, grant) => {
+    answers.grants = () => Response.json({ data: [grant] });
+    expect(await (await asPhone(readToday)).text()).toBe('{"cancelled":true}');
+    expect(await (await asPhone(receive)).text()).toBe('{"cancelled":true}');
+  });
+
+  it("gets an address to be paid at, and no word of what came in before", async () => {
+    answers.history = () => Response.json({ data: [deposit({ deposit_seen_at: "2026-12-25T00:00:00Z" }), deposit({ deposit_address: `0x${"f".repeat(40)}` }, "SUCCESS"), deposit({})], next_cursor: null });
+    const text = await (await asPhone(receive)).text();
+    expect(JSON.parse(text)).toEqual({ address: ADDRESS, until: "2099-01-01T00:00:00Z" });
+  });
+
+  it("gets a new address when the last one was used", async () => {
+    answers.history = () => Response.json({ data: [deposit({}, "SUCCESS")], next_cursor: null });
+    answers.deposit = () => Response.json(deposit({ deposit_address: `0x${"a".repeat(40)}` }), { status: 201 });
+    expect(await (await asPhone(receive)).json()).toMatchObject({ address: `0x${"a".repeat(40)}` });
+  });
+
+  it("can't open home: not with the ID, and not with an answer from a key that isn't home's", async () => {
+    const locked = await readHome(request({ headers: { cookie: `__Host-home=${WALLET}` } }));
+    expect([locked.status, await locked.text()]).toEqual([401, '{"error":"locked"}']);
+    expect((await homeAddress(request({ method: "POST" }))).status).toBe(401);
+
+    const answer = { id: "home", response: { clientDataJSON: Buffer.from('{"challenge":"x"}').toString("base64url"), authenticatorData: "AAAA", signature: "AAAA" } };
+    const refused = await signIn(request({ method: "POST", body: JSON.stringify(answer) }));
+    expect([refused.status, refused.headers.get("set-cookie")]).toEqual([403, null]);
   });
 });

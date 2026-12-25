@@ -6,6 +6,7 @@ import type { SignedData } from "@near-intents-agent-api/sdk";
 export type HomeKey = { credentialId: string; publicKey: string; privateKey: string; rpId: string; origin: string };
 type Credential = Extract<SignedData, { standard: "webauthn" }>["credential"];
 
+const PRESENT_AND_VERIFIED = 0b101;
 const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest();
 
 export function createHomeKey(origin: string): HomeKey {
@@ -20,10 +21,9 @@ export function createHomeKey(origin: string): HomeKey {
 }
 
 /** The answer a browser gives when a passkey signs: https://www.w3.org/TR/webauthn-3/#sctn-op-get-assertion */
-export function signWithHomeKey(key: HomeKey, challenge: string): Credential {
+export function signWithHomeKey(key: HomeKey, challenge: string, flags = PRESENT_AND_VERIFIED): Credential {
   const clientData = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge, origin: key.origin, crossOrigin: false }));
-  const presentAndVerified = 0b101;
-  const authenticatorData = Buffer.concat([sha256(key.rpId), Buffer.from([presentAndVerified]), Buffer.alloc(4)]);
+  const authenticatorData = Buffer.concat([sha256(key.rpId), Buffer.from([flags]), Buffer.alloc(4)]);
   const signature = createSign("sha256")
     .update(Buffer.concat([authenticatorData, sha256(clientData)]))
     .sign({ key: Buffer.from(key.privateKey, "base64url"), format: "der", type: "pkcs8" });

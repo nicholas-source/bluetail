@@ -3,7 +3,7 @@ import { signRequest, type PhoneKey } from "./phone-key.ts";
 import type { PhoneAnswer } from "./refusal.ts";
 import { BNB_CHAIN, USDT, parseUsdt } from "./usdt.ts";
 
-// Taking money with a phone, from the browser: sign, send, then follow it until NEAR says how it
+// Sending money from a phone, in the browser: sign, send, then follow it until NEAR says how it
 // ended. The payment is saved before it's sent, so a lost answer or a closed tab is picked up again
 // with the same key, and NEAR runs it once.
 
@@ -21,8 +21,9 @@ export type TakeState =
   | { at: "unclear"; amount: string }
   | { at: Settled; amount: string };
 
-type Phone = { walletId: string; grantId: string; phoneKey: JsonWebKey; recipient: string; payTo: string; now: number };
-type Picked = { phone: Phone; key: PhoneKey; clockError: number };
+/** The phone paying. `clockError` is how far its clock is from our server's, in milliseconds. */
+export type Picked = { phone: { walletId: string; grantId: string; payTo: string }; key: PhoneKey; clockError: number };
+export type PickUp = () => Promise<Picked>;
 export type Pending = { walletId: string; grantId: string; key: string; body: string; amount: string; own: boolean; id?: string };
 export type Drawer = { load: () => Pending | null; save: (pending: Pending | null) => void };
 type Tell = (state: TakeState) => void;
@@ -33,49 +34,61 @@ const ANSWERS: readonly unknown[] = ["refused", "not_sent", "cancelled", "bad_ad
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function pickUpPhone(): Promise<Picked> {
+type DemoPhone = Picked["phone"] & { phoneKey: JsonWebKey; recipient: string; now: number };
+
+/** The public page's phone: anyone may have its key (D-007). */
+async function demoPhone(): Promise<Picked & { phone: DemoPhone }> {
   const response = await fetch("/api/demo/phone", { cache: "no-store" });
   if (!response.ok) throw new Error("The phone isn't answering.");
-  const phone: Phone = await response.json();
+  const phone: DemoPhone = await response.json();
   const { x, y } = phone.phoneKey;
   const privateKey = await crypto.subtle.importKey("jwk", phone.phoneKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   return { phone, key: { privateKey, publicJwk: { kty: "EC", crv: "P-256", x: x!, y: y! } }, clockError: phone.now - Date.now() };
 }
 
+/** On the public page. With no address of the visitor's own, the money goes to ours. */
 export async function take(amount: string, recipient: string | null, drawer: Drawer, tell: Tell, pause = wait): Promise<void> {
   tell({ at: "asking", amount });
-  let picked;
-  try {
-    picked = await pickUpPhone();
-  } catch {
-    return tell({ at: "not_sent", amount });
-  }
+  const picked = await demoPhone().catch(() => null);
+  if (!picked) return tell({ at: "not_sent", amount });
+  await start(amount, recipient ?? picked.phone.recipient, recipient !== null, picked, demoPhone, drawer, tell, pause);
+}
+
+/** From an owner's phone. */
+export async function pay(amount: string, recipient: string, pickUp: PickUp, drawer: Drawer, tell: Tell, pause = wait): Promise<void> {
+  tell({ at: "asking", amount });
+  const picked = await pickUp().catch(() => null);
+  if (!picked) return tell({ at: "not_sent", amount });
+  await start(amount, recipient, true, picked, pickUp, drawer, tell, pause);
+}
+
+async function start(amount: string, recipient: string, own: boolean, picked: Picked, pickUp: PickUp, drawer: Drawer, tell: Tell, pause: typeof wait) {
   const { walletId, grantId } = picked.phone;
   const body = JSON.stringify({
     asset: USDT,
     amount: String(parseUsdt(amount)),
     chain: BNB_CHAIN,
-    recipient: recipient ?? picked.phone.recipient,
+    recipient,
     async: true,
   });
-  const pending: Pending = { walletId, grantId, key: crypto.randomUUID(), body, amount, own: recipient !== null };
+  const pending: Pending = { walletId, grantId, key: crypto.randomUUID(), body, amount, own };
   drawer.save(pending);
-  await send(pending, picked, drawer, tell, pause);
+  await send(pending, picked, pickUp, drawer, tell, pause);
 }
 
 /** Carries on with a payment from before a reload, if there is one. */
-export async function resume(drawer: Drawer, tell: Tell, pause = wait): Promise<void> {
+export async function resume(drawer: Drawer, tell: Tell, pause = wait, pickUp: PickUp = demoPhone): Promise<void> {
   const pending = drawer.load();
   if (!pending) return;
   if (pending.id) return follow(pending, drawer, tell, pause);
   tell({ at: "checking", amount: pending.amount });
-  await send(pending, null, drawer, tell, pause, true);
+  await send(pending, null, pickUp, drawer, tell, pause, true);
 }
 
-async function send(pending: Pending, picked: Picked | null, drawer: Drawer, tell: Tell, pause: typeof wait, unsure = false): Promise<void> {
+async function send(pending: Pending, picked: Picked | null, pickUp: PickUp, drawer: Drawer, tell: Tell, pause: typeof wait, unsure = false): Promise<void> {
   const { amount } = pending;
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    picked ??= await pickUpPhone().catch(() => null);
+    picked ??= await pickUp().catch(() => null);
     const answer = picked && (await ask(pending, picked));
     if (answer?.result === "sent") return follow({ ...pending, id: answer.id }, drawer, tell, pause);
     if (answer && answer.result !== "unknown" && !unsure) {

@@ -3,6 +3,8 @@ import { parseUsdt } from "./usdt.ts";
 /** As many stacks as the room holds. */
 export const ROOM = 48;
 
+export type Gold = ReturnType<typeof gold>;
+
 /** Money at home, drawn: ten 10¢ coins to a stack, the rest loose. What's drawn always adds up to what's written. */
 export function gold(units: bigint) {
   const coins = units / parseUsdt("0.10")!;
