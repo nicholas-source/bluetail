@@ -26,3 +26,5 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 |---|---|---|---|---|
 | E-001 | 2026-12-25 | A key made in the browser's own crypto can't be exported and signs in the format NEAR documents | `pnpm test` (see `src/lib/phone-key.test.ts`) | |
 | E-002 | 2026-12-25 | "Over the limit" and "not enough money" get the same answer, and no amount from NEAR reaches the phone | `pnpm test` (see `src/lib/refusal.test.ts`) | |
+| E-003 | 2026-12-25 | Our server passes on the phone's exact bytes and adds only the partner key; a lost answer is called "unknown", never "not sent" | `pnpm test` (see `src/lib/near.test.ts`) | |
+| E-004 | 2026-12-25 | The rules a home key signs allow USDT only, sending only, with a cap on the day and on each payment | `pnpm test` (see `src/lib/limit.test.ts`) | |

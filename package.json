@@ -2,6 +2,7 @@
   "name": "bluetail",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,6 +10,7 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "live-test": "node --env-file-if-exists=.env.local scripts/live-test/run.ts",
     "gate": "pnpm run '/^(lint|typecheck|test)$/' && pnpm build"
   },
   "dependencies": {

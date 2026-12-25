@@ -1,0 +1,325 @@
+// The live test: the real service, with real USDT. It uses the same code as the app, except that the
+// home key is made in software and the phone key is kept in a file so the test can stop and carry on.
+// Everything it sees goes to internal/live-test/, which is never committed.
+//
+//   pnpm live-test check                    is the service up, and is the partner key good?
+//   pnpm live-test create                   what would the home key be signing? (signs nothing)
+//   pnpm live-test create --accept-terms    sign it: makes the wallet and lets the phone pay
+//   pnpm live-test fund                     where to send USDT, and has it arrived?
+//   pnpm live-test pay 0.10 0x…             one payment, signed by the phone
+//   pnpm live-test rob 0x…                  ask for too much, then take everything the limit allows
+//   pnpm live-test look                     what can a stranger find out?
+//   pnpm live-test receipts                 check each receipt against NEAR's public log
+//   pnpm live-test cancel-phone 0x…         end the phone's permission, then try to pay
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  AgentApiError,
+  createIdempotencyKey,
+  fetchWitnessCheckpoint,
+  logTileReader,
+  verifyAgentCreateIntent,
+  verifyPasskeyChallenge,
+  verifyReceipt,
+  type GenerateIntentResponse,
+  type NetworkView,
+  type SignedData,
+  type StatusResponse,
+  type TokenView,
+} from "@near-intents-agent-api/sdk";
+import { limitPolicy } from "../../src/lib/limit.ts";
+import { near, passOn, paymentUrl } from "../../src/lib/near.ts";
+import { signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
+import { answerForPhone, type PhoneAnswer } from "../../src/lib/refusal.ts";
+import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
+import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
+
+// Small on purpose: three payments use up the day.
+const DAILY = "0.30";
+const EACH = "0.10";
+
+type Payment = {
+  key: string;
+  body: string;
+  sentAt: string;
+  /** Missing until we know: a payment without one is sent again with the same key before any new one. */
+  outcome?: "arrived" | "failed" | Exclude<PhoneAnswer["result"], "unknown">;
+  code?: string;
+  id?: string;
+  seconds?: number;
+  tx?: string;
+};
+type State = {
+  home?: HomeKey;
+  phone?: JsonWebKey;
+  wallet?: { id: string; intentId: string; grantId?: string; account?: string };
+  deposit?: { key: string; id?: string; address?: string };
+  payments: Payment[];
+};
+
+const FOLDER = process.env.LIVE_TEST_DIR ?? "internal/live-test";
+const STATE = `${FOLDER}/state.json`;
+mkdirSync(FOLDER, { recursive: true });
+const state: State = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { payments: [] };
+const save = () => writeFileSync(STATE, JSON.stringify(state, null, 2), { mode: 0o600 });
+
+const say = (...lines: string[]) => console.log(lines.join("\n"));
+const record = (what: string, seen: unknown) =>
+  appendFileSync(`${FOLDER}/log.jsonl`, `${JSON.stringify({ at: new Date().toISOString(), what, seen })}\n`, { mode: 0o600 });
+
+function wallet() {
+  if (!state.wallet?.grantId) throw new Error("There's no wallet yet. Run: pnpm live-test create");
+  return { ...state.wallet, grantId: state.wallet.grantId };
+}
+
+async function phoneKey(): Promise<PhoneKey> {
+  const curve = { name: "ECDSA", namedCurve: "P-256" } as const;
+  if (!state.phone) {
+    const pair = await crypto.subtle.generateKey(curve, true, ["sign", "verify"]);
+    state.phone = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    save();
+  }
+  const { x, y } = state.phone;
+  if (!x || !y) throw new Error("The saved phone key is damaged.");
+  return { privateKey: await crypto.subtle.importKey("jwk", state.phone, curve, false, ["sign"]), publicJwk: { kty: "EC", crv: "P-256", x, y } };
+}
+
+/** Follows something to its end. UNCERTAIN isn't an end: NEAR says to keep asking about the same one. */
+async function settled(id: string, minutes = 5): Promise<StatusResponse> {
+  const giveUp = Date.now() + minutes * 60_000;
+  for (;;) {
+    const status = await near().getStatus(id, { waitMs: 30_000 });
+    if (!["PROCESSING", "QUEUED", "PENDING_DEPOSIT", "UNCERTAIN"].includes(status.status)) return status;
+    if (Date.now() > giveUp) return status;
+    await sleep(1_000);
+  }
+}
+
+/** The home key signs only what its readable preview says. */
+function sign(home: HomeKey, generated: GenerateIntentResponse): SignedData {
+  if (generated.intent.standard !== "webauthn") throw new Error(`Expected a passkey request, got ${generated.intent.standard}`);
+  if (!verifyPasskeyChallenge(generated)) throw new Error("NEAR's request doesn't match its own preview. Nothing was signed.");
+  return { ...generated.intent, credential: signWithHomeKey(home, generated.intent.payload.challenge) };
+}
+
+async function check() {
+  // Public, so this half works before there's a partner key.
+  const read = async (path: string) => (await fetch(`https://api.agentsonintents.com/v1/${path}`)).json();
+  const [network, tokens] = (await Promise.all([read("network"), read("tokens")])) as [NetworkView, { data: TokenView[] }];
+  const usdt = tokens.data.find((token) => token.asset_id === USDT);
+  if (usdt?.blockchain !== BNB_CHAIN || usdt.decimals !== 18) throw new Error("NEAR no longer lists USDT on BNB Chain the way we expect.");
+  say(`NEAR is ${network.status.overall}. It takes these home keys: ${network.supported_owner_types.join(", ")}. USDT on BNB Chain is listed.`);
+
+  const quota = await near().getPartnerQuota();
+  record("quota", quota);
+  say(`The partner key works: ${quota.limits.daily_agents} wallets a day, ${quota.limits.requests_per_minute} requests a minute.`);
+}
+
+async function create(acceptTerms: boolean) {
+  if (state.wallet?.grantId) return say(`There's already a wallet: ${state.wallet.id}`);
+  if (!state.wallet) {
+    const home = (state.home ??= createHomeKey("https://live-test.example"));
+    save();
+    const phone = await phoneKey();
+    const grant = {
+      label: "Phone",
+      credential: { type: "public_key" as const, jwk: phone.publicJwk },
+      expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    };
+    const generated = await near().generateIntent({
+      type: "agent_create",
+      name: "Live test",
+      owner: { type: "passkey", credential_id: home.credentialId, public_key: home.publicKey, rp_id: home.rpId, origin: home.origin },
+      policy: limitPolicy({ daily: parseUsdt(DAILY)!, each: parseUsdt(EACH)! }),
+      grant,
+    });
+    verifyAgentCreateIntent(generated, { grant });
+    record("create: preview", generated.preview);
+    say(generated.preview.summary, "", JSON.stringify(generated.preview.policy, null, 2));
+    if (!acceptTerms) return say("", "Nothing was signed. If you accept the terms above, run it again with --accept-terms.");
+
+    const signed_data = sign(home, generated);
+    state.wallet = { id: generated.agent_id, intentId: generated.correlation_id };
+    save();
+    await near().submitIntent({ type: "agent_create", correlation_id: generated.correlation_id, signed_data });
+  }
+
+  const status = await settled(state.wallet.intentId);
+  record("create: result", status);
+  if (status.type !== "agent_create" || status.status !== "SUCCESS" || status.details.grant_install !== "installed") {
+    delete state.wallet;
+    save();
+    throw new Error(`The wallet wasn't made: ${status.failure_code ?? status.status}`);
+  }
+  const [agent, policy] = await Promise.all([near().getAgent(state.wallet.id), near().getPolicy(state.wallet.id)]);
+  record("create: wallet", { agent, policy });
+  Object.assign(state.wallet, { grantId: status.details.grant?.grant_id, account: agent.wallet?.near_account_id });
+  save();
+  say(`Wallet ${state.wallet.id}`, `The limit is ${policy.status}, enforced by the wallet provider: ${policy.provider_policy_synced}`);
+}
+
+async function fund() {
+  const { id } = wallet();
+  state.deposit ??= { key: createIdempotencyKey() };
+  save();
+  const deposit = await near().deposit(id, { origin_asset: USDT }, { idempotencyKey: state.deposit.key });
+  if (deposit.type !== "deposit" || !deposit.details.deposit_address) throw new Error("NEAR gave no address. Send nothing.");
+  Object.assign(state.deposit, { id: deposit.correlation_id, address: deposit.details.deposit_address });
+  save();
+  record("fund: address", deposit);
+  say(
+    `Send USDT on BNB Chain (BEP20) to ${deposit.details.deposit_address}`,
+    `At least ${showUsdt(BigInt(deposit.details.min_amount ?? 0) + 10n ** 16n - 1n)} USDT, before ${deposit.details.expires_at}. Waiting up to 5 minutes for it…`,
+  );
+  const status = await settled(deposit.correlation_id);
+  record("fund: result", status);
+  const { balances } = await near().getBalances(id, { asset: USDT });
+  record("fund: balance", balances);
+  say(`${status.status}. The home view would now show ${showUsdt(BigInt(balances[0]?.balance_raw ?? 0))} USDT.`);
+}
+
+/** Sends a payment, or sends the same one again. Either way NEAR runs it once: the key decides. */
+async function send(payment: Payment): Promise<Payment> {
+  const { id, grantId } = wallet();
+  const started = Date.now();
+  delete payment.code;
+  const proof = await signRequest(await phoneKey(), { grantId, method: "POST", url: paymentUrl(id), body: payment.body, idempotencyKey: payment.key });
+  try {
+    const accepted = await passOn({ walletId: id, body: payment.body, idempotencyKey: payment.key, proof });
+    record("payment: accepted", { ms: Date.now() - started, accepted });
+    payment.id = accepted.correlation_id;
+    save();
+    const end = await settled(accepted.correlation_id);
+    record("payment: result", end);
+    payment.seconds = Math.round((Date.now() - started) / 1000);
+    if (end.type === "withdraw" && end.status === "SUCCESS") {
+      payment.outcome = "arrived";
+      payment.tx = end.details.destination_tx_hash ?? undefined;
+    } else if (end.status === "FAILED" || end.status === "REFUNDED") {
+      payment.outcome = "failed";
+      payment.code = end.failure_code ?? undefined;
+    }
+  } catch (error) {
+    const { result } = answerForPhone(error);
+    payment.code = error instanceof AgentApiError ? error.code : String(error);
+    record("payment: refused", error instanceof AgentApiError ? { status: error.status, errors: error.errors } : String(error));
+    if (result !== "unknown") payment.outcome = result;
+  }
+  save();
+  return payment;
+}
+
+async function pay(amount: string, recipient: string): Promise<Payment> {
+  wallet();
+  const units = parseUsdt(amount);
+  if (!units || !/^0x[0-9a-fA-F]{40}$/.test(recipient)) throw new Error("Say how much and to whom: 0.10 0x…");
+  for (const open of state.payments.filter((payment) => !payment.outcome)) {
+    say("An earlier payment never got a clear answer. Asking about that one first.");
+    if (!(await send(open)).outcome) throw new Error(`It's still unclear (${open.code ?? open.id}). Nothing new was sent.`);
+  }
+  const body = JSON.stringify({ asset: USDT, amount: String(units), chain: BNB_CHAIN, recipient, async: true });
+  const payment: Payment = { key: createIdempotencyKey(), body, sentAt: new Date().toISOString() };
+  state.payments.push(payment);
+  save(); // before it's sent, so a crash can't lose the key
+  await send(payment);
+  const link = payment.tx ? ` https://bscscan.com/tx/${payment.tx}` : "";
+  say(`$${amount} → ${payment.outcome ?? "unknown"}${payment.code ? ` (${payment.code})` : ""}${payment.seconds ? ` in ${payment.seconds} s` : ""}${link}`);
+  return payment;
+}
+
+async function rob(recipient: string) {
+  for (const tooMuch of ["50", "5"]) {
+    const { outcome } = await pay(tooMuch, recipient);
+    if (outcome !== "refused") throw new Error(`$${tooMuch} should have been refused, and wasn't.`);
+  }
+  for (let taken = 0; taken <= 3; taken++) {
+    const { outcome, code } = await pay(EACH, recipient);
+    if (outcome === "refused") return say(`The thief stops here with ${taken} × $${EACH}. The limit is $${DAILY}.`);
+    if (outcome === "not_sent" && code === "wallet_busy") {
+      taken--;
+      await sleep(5_000);
+    } else if (outcome !== "arrived") throw new Error("Stopped: that payment didn't arrive.");
+  }
+  throw new Error("The limit didn't hold.");
+}
+
+async function bnbChain(method: string, params: unknown[]) {
+  const response = await fetch("https://bsc-dataseed.bnbchain.org", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  return ((await response.json()) as { result: unknown }).result;
+}
+
+/** Everything here is public: no partner key, and nothing a stranger couldn't fetch. */
+async function look() {
+  const { account } = wallet();
+  if (state.deposit?.address) {
+    const response = await fetch(`https://1click.chaindefuser.com/v0/status?depositAddress=${state.deposit.address}`);
+    const seen = await response.text();
+    record("look: deposit address", { status: response.status, seen });
+    if (!response.ok || !account) say(`1Click says nothing about the deposit address (HTTP ${response.status}). That proves nothing either way.`);
+    else say(`From the deposit address, a stranger ${seen.includes(account) ? "CAN" : "can't"} find the wallet's account.`);
+  }
+  for (const { tx } of state.payments.filter((payment) => payment.tx)) {
+    const receipt = (await bnbChain("eth_getTransactionReceipt", [tx])) as { from: string; to: string } | null;
+    record("look: payout", receipt);
+    if (!receipt) {
+      say(`Payout ${tx}: BNB Chain doesn't know it.`);
+      continue;
+    }
+    const text = JSON.stringify(receipt).toLowerCase();
+    const linked = state.deposit?.address ? text.includes(state.deposit.address.toLowerCase().replace("0x", "")) : false;
+    say(`Payout ${tx}: from ${receipt.from}, through ${receipt.to}. It ${linked ? "NAMES" : "doesn't name"} the deposit address.`);
+  }
+}
+
+async function receipts() {
+  const { id } = wallet();
+  const origin = "api.agentsonintents.com/log";
+  // NEAR's published witness key. Pinned here so the service can't vouch for itself.
+  const witness = "598165a18b588f504e159c0e2573d73983ae22bf15cf80d36902276d63a11101";
+  const trusted = await fetchWitnessCheckpoint("https://api.agentsonintents.com", origin, witness);
+  const { data } = await near().listReceipts(id);
+  say(`NEAR's public log is signed and readable: ${trusted.size} entries. Receipts for this wallet: ${data.length}.`);
+  for (const item of data) {
+    record("receipt", item);
+    if (!item.receipt) say(`${item.type} ${item.correlation_id}: ${item.status}`);
+    else {
+      const checked = await verifyReceipt(item.receipt, { origin, trusted, readTile: logTileReader("https://log.agentsonintents.com/") });
+      writeFileSync(`${FOLDER}/receipt-${item.correlation_id}.json`, JSON.stringify(item.receipt, null, 2));
+      say(`${item.type} ${item.correlation_id}: checked, settled ${checked.settledAt}, entry ${checked.leafIndex} in the log`);
+    }
+  }
+}
+
+async function cancelPhone(recipient: string) {
+  const { id, grantId } = wallet();
+  const generated = await near().generateIntent({ type: "grant_revoke", agent_id: id, grant_id: grantId });
+  say(generated.preview.summary);
+  await near().submitIntent({ type: "grant_revoke", correlation_id: generated.correlation_id, signed_data: sign(state.home!, generated) });
+  const status = await settled(generated.correlation_id);
+  record("cancel: result", status);
+  say(`${status.status}. Trying to pay with the cancelled phone:`);
+  if ((await pay(EACH, recipient)).outcome !== "cancelled") throw new Error("A cancelled phone should be told so.");
+}
+
+const [command = "check", ...rest] = process.argv.slice(2);
+const commands: Record<string, () => Promise<unknown>> = {
+  check,
+  create: () => create(rest.includes("--accept-terms")),
+  fund,
+  pay: () => pay(rest[0] ?? "", rest[1] ?? ""),
+  rob: () => rob(rest[0] ?? ""),
+  look,
+  receipts,
+  "cancel-phone": () => cancelPhone(rest[0] ?? ""),
+};
+try {
+  if (!commands[command]) throw new Error(`Unknown step "${command}". Steps: ${Object.keys(commands).join(", ")}`);
+  await commands[command]();
+} catch (error) {
+  console.error(error instanceof AgentApiError ? `NEAR said no: ${error.code}. ${error.title}` : error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
