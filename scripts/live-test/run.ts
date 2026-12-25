@@ -12,6 +12,11 @@
 //   pnpm live-test look                     what can a stranger find out?
 //   pnpm live-test receipts                 check each receipt against NEAR's public log
 //   pnpm live-test cancel-phone 0x…         end the phone's permission, then try to pay
+//
+// What home does after set-up, through the app's own src/lib/changes.ts:
+//   pnpm live-test home-limit 0.22          sign another limit
+//   pnpm live-test home-send 0.25 0x…       sign for one payment, see what the phone could do with it, send it
+//   pnpm live-test home-phone               let in a second phone in the first one's place, then cancel it
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -29,10 +34,14 @@ import {
   type TokenView,
 } from "@near-intents-agent-api/sdk";
 import { ALLOWED, TOO_MUCH } from "../../src/lib/amounts.ts";
+import { cancelPhone as endPhone, changeLimit, forgetComputer, letIn, makeChange, openForPayment, type Change } from "../../src/lib/changes.ts";
+import type { HomeAnswer } from "../../src/lib/home-key.ts";
+import { readHome } from "../../src/lib/home.ts";
 import { limitPolicy } from "../../src/lib/limit.ts";
 import { near, passOn, paymentUrl, whyNot } from "../../src/lib/near.ts";
 import { createPhoneKey, signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
 import type { PhoneAnswer } from "../../src/lib/refusal.ts";
+import site from "../../src/lib/site.json" with { type: "json" };
 import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
 import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
 
@@ -57,6 +66,8 @@ type State = {
   wallet?: { id: string; intentId: string; grantId?: string; account?: string };
   deposit?: { key: string; id?: string; address?: string };
   payments: Payment[];
+  /** Kept apart: a payment must never be asked for again under another permission. */
+  fromHome?: Payment[];
 };
 
 const FOLDER = process.env.LIVE_TEST_DIR ?? "internal/live-test";
@@ -185,11 +196,12 @@ async function fund() {
 }
 
 /** Sends a payment, or sends the same one again. Either way NEAR runs it once: the key decides. */
-async function send(payment: Payment): Promise<Payment> {
-  const { id, grantId } = wallet();
+async function send(payment: Payment, by?: { grantId: string; key: PhoneKey }): Promise<Payment> {
+  const { id } = wallet();
+  const { grantId, key } = by ?? { grantId: wallet().grantId, key: await phoneKey() };
   const started = Date.now();
   delete payment.code;
-  const proof = await signRequest(await phoneKey(), { grantId, method: "POST", url: paymentUrl(id), body: payment.body, idempotencyKey: payment.key });
+  const proof = await signRequest(key, { grantId, method: "POST", url: paymentUrl(id), body: payment.body, idempotencyKey: payment.key });
   try {
     const accepted = await passOn({ walletId: id, body: payment.body, idempotencyKey: payment.key, proof });
     record("payment: accepted", { ms: Date.now() - started, accepted });
@@ -349,6 +361,114 @@ async function cancelPhone(recipient: string) {
   if ((await pay(EACH, recipient)).outcome !== "cancelled") throw new Error("A cancelled phone should be told so.");
 }
 
+/** Signs a change and waits until NEAR has made it, asking with the same signature each time. */
+async function changed(what: string, change: Change) {
+  record(`${what}: written`, change.summary);
+  say(change.summary);
+  const answer = signWithHomeKey(state.home!, change.toSign.challenge) as unknown as HomeAnswer;
+  const started = Date.now();
+  for (;;) {
+    const made = await makeChange(wallet().id, change.ticket, answer);
+    const seconds = Math.round((Date.now() - started) / 1000);
+    record(`${what}: answer`, { seconds, made });
+    if (made.result === "ready") {
+      say(`Done in ${seconds} s.`);
+      return made;
+    }
+    if (made.result !== "working" || seconds > 300) throw new Error(`${what}: ${JSON.stringify(made)} after ${seconds} s.`);
+    await sleep(2_000);
+  }
+}
+
+/** NEAR takes one change of rules every few minutes, and says when the next one may be. */
+async function turn() {
+  for (;;) {
+    const { changeAt } = await readHome(wallet().id);
+    if (!changeAt) return;
+    say(`NEAR takes the next change at ${changeAt}. Waiting…`);
+    await sleep(Math.max(Date.parse(changeAt) - Date.now(), 0) + 2_000);
+  }
+}
+
+async function homeLimit(amount: string) {
+  const daily = parseUsdt(amount);
+  if (!daily) throw new Error("Say the limit: 0.22");
+  await turn();
+  await changed("limit", await changeLimit(wallet().id, daily));
+  const home = await readHome(wallet().id);
+  record("limit: home", home);
+  say(`Home shows a limit of $${home.today?.limit}, with $${home.today?.left} left today. Next change: ${home.changeAt ?? "now"}.`);
+}
+
+/** Asks as the phone what a payment would come to. A preview runs nothing, and lists the rules a real one would break. */
+async function preview(amount: string, recipient: string): Promise<string[]> {
+  const { id, grantId } = wallet();
+  const body = JSON.stringify({ asset: USDT, amount: String(parseUsdt(amount)), chain: BNB_CHAIN, recipient, dry: true });
+  const idempotencyKey = createIdempotencyKey();
+  const proof = await signRequest(await phoneKey(), { grantId, method: "POST", url: paymentUrl(id), body, idempotencyKey });
+  const answer = (await passOn({ walletId: id, body, idempotencyKey, proof })) as unknown as { dry?: boolean; warnings?: { code: string }[] };
+  record("preview", answer);
+  if (!answer.dry) throw new Error("That wasn't a preview.");
+  return (answer.warnings ?? []).map(({ code }) => code);
+}
+
+async function homeSend(amount: string, recipient: string) {
+  const units = parseUsdt(amount);
+  if (!units || !/^0x[0-9a-fA-F]{40}$/.test(recipient)) throw new Error("Say how much and to whom: 0.25 0x…");
+  if (state.fromHome?.some(({ outcome }) => !outcome)) throw new Error("An earlier payment from home never got a clear answer. Look at that one first.");
+  const { id } = wallet();
+  const to = recipient.toLowerCase();
+  await turn();
+  const computer = await createPhoneKey();
+  const { grant } = await changed("this computer", await letIn(id, "computer", computer.publicJwk));
+  if (!grant) throw new Error("NEAR didn't say which permission it made.");
+  await changed("payment", await openForPayment(id, { amount: units, to }));
+  const home = await readHome(id);
+  record("payment: home", home);
+  say(`Home shows: ${JSON.stringify(home.rules)}`);
+  const warnings = await preview(ALLOWED, `0x${"ab".repeat(20)}`);
+  say(`If the phone sent $${ALLOWED} anywhere else, NEAR would say: ${warnings.join(", ") || "NOTHING, IT WOULD GO"}`);
+  if (!warnings.includes("policy_destination_denied")) throw new Error("The phone could send elsewhere. Nothing was paid.");
+
+  const body = JSON.stringify({ asset: USDT, amount: String(units), chain: BNB_CHAIN, recipient: to, async: true });
+  const payment: Payment = { key: createIdempotencyKey(), body, sentAt: new Date().toISOString() };
+  (state.fromHome ??= []).push(payment);
+  save();
+  await send(payment, { grantId: grant.grantId, key: computer });
+  say(`$${amount} from home → ${payment.outcome ?? "unknown"}${payment.code ? ` (${payment.code})` : ""} in ${payment.seconds} s ${payment.tx ? `https://bscscan.com/tx/${payment.tx}` : ""}`);
+  await forgetComputer(id);
+  const after = await readHome(id);
+  record("payment: after", after);
+  say(`This computer's permission is over. $${showUsdt(BigInt(after.units))} left at home.`);
+}
+
+async function homePhone() {
+  const { id } = wallet();
+  const second = await createPhoneKey();
+  const { grant } = await changed("second phone", await letIn(id, "phone", second.publicJwk));
+  if (!grant) throw new Error("NEAR didn't say which permission it made.");
+  // $50 is far over the limit, so none of these can move money. What differs is NEAR's reason.
+  const ask = async (who: string, grantId: string, key: PhoneKey) => {
+    const body = JSON.stringify({ asset: USDT, amount: String(parseUsdt("50")), chain: BNB_CHAIN, recipient: `0x${"ab".repeat(20)}`, async: true });
+    const idempotencyKey = createIdempotencyKey();
+    const proof = await signRequest(key, { grantId, method: "POST", url: paymentUrl(id), body, idempotencyKey });
+    const error = await passOn({ walletId: id, body, idempotencyKey, proof }).then(() => null, (reason: unknown) => reason);
+    const code = error instanceof AgentApiError ? `${error.status} ${error.code}` : String(error);
+    const told = error ? (await whyNot(error, id, grantId)).result : "TAKEN";
+    record(`phones: ${who}`, { code, told });
+    say(`${who} asks for $50: ${code}. It's told "${told}".`);
+  };
+  await ask("The second phone", grant.grantId, second);
+  await ask("The first phone", wallet().grantId, await phoneKey());
+  const started = Date.now();
+  await endPhone(id);
+  say(`The second phone was cancelled in ${Date.now() - started} ms, without a signature.`);
+  await ask("The second phone", grant.grantId, second);
+  const home = await readHome(id);
+  record("phones: home", home);
+  say(`Phones that can send now: ${home.phone ? "ONE" : "none"}.`);
+}
+
 const [command = "check", ...rest] = process.argv.slice(2);
 const commands: Record<string, () => Promise<unknown>> = {
   check,
@@ -360,7 +480,12 @@ const commands: Record<string, () => Promise<unknown>> = {
   look,
   receipts,
   "cancel-phone": () => cancelPhone(rest[0] ?? ""),
+  "home-limit": () => homeLimit(rest[0] ?? ""),
+  "home-send": () => homeSend(rest[0] ?? "", rest[1] ?? ""),
+  "home-phone": homePhone,
 };
+// A home key belongs to one web address, and this wallet's was made for another one than the app's.
+if (state.home) site.origin = state.home.origin;
 try {
   if (!commands[command]) throw new Error(`Unknown step "${command}". Steps: ${Object.keys(commands).join(", ")}`);
   await commands[command]();

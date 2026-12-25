@@ -71,7 +71,8 @@ describe("left today", () => {
     const tenPayments = Array.from({ length: 10 }, (_, i) => payment({ started: 20 - i }));
     expect(today(policy, [...tenPayments, payment({ started: 2 })], NOW)).toMatchObject({
       left: "0.00",
-      moreAt: new Date(NOW + 4 * 3_600_000).toISOString(),
+      // The first to go only makes up for what was over the limit. The second brings some back.
+      moreAt: new Date(NOW + 5 * 3_600_000).toISOString(),
     });
   });
 

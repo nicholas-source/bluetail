@@ -44,7 +44,8 @@ export function today(policy: Policy, history: StatusResponse[], now: number): T
   const payments = counted(history, now);
   const spent = payments.reduce((sum, { amount }) => sum + amount, 0n);
   const left = !policy.frozen && BigInt(daily) > spent ? BigInt(daily) - spent : 0n;
-  const next = Math.min(...payments.map(({ ends }) => ends));
+  let still = spent;
+  const next = payments.toSorted((a, b) => a.ends - b.ends).find(({ amount }) => (still -= amount) < BigInt(daily))?.ends ?? Infinity;
   return {
     left: showUsdt(left),
     limit: showUsdt(BigInt(daily)),

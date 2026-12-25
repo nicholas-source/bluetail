@@ -91,15 +91,18 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ### Changing things after set-up
 
-Read from NEAR's real answers on 2026-12-25, with requests nobody signed, unless it says otherwise.
+From NEAR's real answers on 2026-12-25 ([capture](evidence/2026-12-25-from-home.md)).
 
 - New rules (`policy_update`) replace all the old ones and name the revision they were based on. A change of `limits` is written on NEAR's chain. A change of `destinations` alone isn't: it's signed as a message, and we never use that path.
 - What the home key signs for new rules commits to `sha256` of the sorted JSON `{domain: "near-intents-agent-api.policy.v1", tenantId, agentId, revision, policy}`, found as `agent_policy_hash` inside the request. The kit checks this for a new wallet only, so `src/lib/changes.ts` does it for changes.
 - NEAR's own summary of the rules doesn't mention amounts. Our screen has to.
 - Rules nobody signed don't block the next ones, though the docs suggest they might (`policy_reconciliation_required`).
-- The docs give two waits between changes: 10 minutes in one place and 5 in another. We read `cooldowns.policy_change_available_at` and never assume one.
+- The docs give two waits between changes: 10 minutes in one place and 5 in another. The real wait was 5 each time. Making a wallet doesn't leave one behind hours later. We read `cooldowns.policy_change_available_at` and never assume one.
 - `GET …/policy/history` returns every signed version in full, so the limit to put back needs no database of ours.
-- From the docs, not tried yet: ending a permission needs only the partner key, works at once, and can't call back a payment NEAR has let go. New payments get `policy_not_ready` while rules are being put in force.
+- New rules were in force 4 to 6 seconds after signing, and a new permission after 1.
+- Ending a permission needs only the partner key and took 0.8 seconds. The next request with it gets `401 grant_proof_invalid`.
+- A preview (`dry: true`) moves nothing and lists every rule a real payment would break, in `warnings`.
+- From the docs, not seen: a payment NEAR has let go can't be called back, and new ones get `policy_not_ready` while rules are being put in force.
 
 ## Traps
 
@@ -108,7 +111,7 @@ Read from NEAR's real answers on 2026-12-25, with requests nobody signed, unless
 - **Previews count towards the wallet's 1,000 daily operations.** The demo phone's key is public, so the relay carries only a plain payment (`isPayment` in `src/lib/near.ts`).
 - **1Click's public status names the account a deposit was credited to,** by NEAR's own account. Someone who knows an address you topped up may be able to follow it to your wallet. Question 4 below settles how much shows.
 - **Refusals can carry the balance.** `insufficient_balance` includes `available_amount`, and so does a preview's warning. Never pass either to the phone.
-- **Raising the limit raises it for the phone as well,** and it can't be lowered again for 10 minutes.
+- **Raising the limit raises it for the phone as well,** and it can't be lowered again for 5 to 10 minutes. That's why a payment from home names its address (D-023).
 - **The dollar budget resets at a fixed time,** so up to twice the cap can go within minutes. Don't use it.
 - **The deposit and the payout are public on BNB Chain.** Only what happens between them is confidential. Someone who sees both can often pair them by time and amount, so never claim that payments are hidden ([NEAR's own warning](https://docs.near-intents.org/llms-full.txt), "confidentiality covers the swap, not the deposit and payout").
 - **Losing both keys loses the money.** So does deleting a wallet that still holds something.
@@ -128,7 +131,7 @@ Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them
 4. Partly answered 2026-12-25: 1Click's public status said "not found" for our deposit address minutes after it was used. NEAR's public chain credits the deposit to a one-time account. Ask 1Click again after a day.
 5. Does a payment signed by a key made in the browser pass? On an iPhone and on an Android phone?
 6. Which devices offer a passkey that doesn't sync?
-7. What does a cancelled phone really get?
+7. Answered 2026-12-25: a cancelled phone gets `401 grant_proof_invalid` ([capture](evidence/2026-12-25-from-home.md)).
 8. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and the public docs link neither. Ask NEAR if the partner portal doesn't show them.
 
 ## Environment
