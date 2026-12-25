@@ -6,22 +6,31 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "gate": "pnpm run '/^(lint|typecheck|test)$/' && pnpm build"
   },
   "dependencies": {
+    "@near-intents-agent-api/sdk": "0.9.8",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "description": "A USDT wallet for BNB Chain that limits what a thief can take from your phone.",
+  "engines": {
+    "node": "26.x"
+  }
 }

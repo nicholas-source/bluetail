@@ -1,6 +1,6 @@
 {
   "name": "Bluetail",
   "thesis": "Whoever takes your phone gets today’s limit, and can’t see what’s left.",
-  "lede": "Replace this with two sentences on how it works, in the words of the product itself: what happens, and what checks it. AI screens and link previews read this before anything else.",
+  "lede": "Bluetail is a USDT wallet for BNB Chain. Your phone can send a small amount each day. The key that changes that stays at home, and the rest of your money never shows on the phone.",
   "themeColor": "#16171a"
 }
