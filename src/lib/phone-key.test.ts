@@ -61,6 +61,18 @@ describe("a signed request", () => {
     expect(verify("sha256", Buffer.from(signed), { key, dsaEncoding: "ieee-p1363" }, signature)).toBe(true);
   });
 
+  it("always uses the lower of a signature's two forms, as NEAR's kit does", async () => {
+    const phone = await createPhoneKey();
+    const key = createPublicKey({ key: { ...phone.publicJwk }, format: "jwk" });
+    const half = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n / 2n;
+    for (let i = 0; i < 60; i++) {
+      const { signed, signature } = read(await signRequest(phone, request));
+      expect(BigInt(`0x${signature.subarray(32).toString("hex")}`) <= half).toBe(true);
+      expect(signature).toHaveLength(64);
+      expect(verify("sha256", Buffer.from(signed), { key, dsaEncoding: "ieee-p1363" }, signature)).toBe(true);
+    }
+  });
+
   it("commits to the exact body, so nobody on the way can change the amount", async () => {
     const phone = await createPhoneKey();
     const { claims } = read(await signRequest(phone, request));

@@ -23,3 +23,6 @@ export function showUsdt(units: bigint): string {
   const cents = units / CENT;
   return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 }
+
+/** To the nearest cent, for what a payment came to after its fee. Never for what's left: that rounds down. */
+export const nearestCent = (units: bigint): bigint => ((units + CENT / 2n) / CENT) * CENT;

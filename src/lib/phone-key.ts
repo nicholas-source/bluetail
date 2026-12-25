@@ -21,6 +21,8 @@ export type RequestToSign = {
 };
 
 const LIFETIME_SECONDS = 60;
+/** P-256's order. */
+const CURVE_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const EC = { name: "ECDSA", namedCurve: "P-256" } as const;
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -44,6 +46,17 @@ export async function keyName({ crv, kty, x, y }: PublicJwk): Promise<string> {
   return `urn:ietf:params:oauth:jwk-thumbprint:sha-256:${base64url(hash)}`;
 }
 
+/**
+ * A signature has two valid forms, and browsers give either. NEAR's kit only makes the lower one and
+ * its library refuses the other, so ours is always the lower.
+ */
+function lower(signature: Uint8Array): Uint8Array {
+  const s = BigInt(`0x${Array.from(signature.subarray(32), (byte) => byte.toString(16).padStart(2, "0")).join("")}`);
+  if (s <= CURVE_ORDER / 2n) return signature;
+  const other = (CURVE_ORDER - s).toString(16).padStart(64, "0");
+  return Uint8Array.from([...signature.subarray(0, 32), ...other.match(/../g)!.map((pair) => parseInt(pair, 16))]);
+}
+
 /** Signs one request. The result works once, so sign again for every attempt and keep the idempotency key. */
 export async function signRequest(phone: PhoneKey, request: RequestToSign): Promise<string> {
   const { origin, pathname } = new URL(request.url);
@@ -64,5 +77,5 @@ export async function signRequest(phone: PhoneKey, request: RequestToSign): Prom
   const part = (value: object) => base64url(utf8(JSON.stringify(value)));
   const signed = `${part({ alg: "ES256" })}.${part(claims)}`;
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, phone.privateKey, utf8(signed));
-  return `${signed}.${base64url(new Uint8Array(signature))}`;
+  return `${signed}.${base64url(lower(new Uint8Array(signature)))}`;
 }

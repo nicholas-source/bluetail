@@ -34,6 +34,11 @@ describe("what the phone is told when a payment doesn't go through", () => {
       [429, "rate_limited"],
       [409, "route_unavailable"],
       [401, "grant_proof_invalid"],
+      [409, "request_failed"],
+      [409, "policy_not_found"],
+      [401, "invalid_api_key"],
+      [400, "validation_failed"],
+      [503, "provider_unavailable"],
     ] as const) {
       expect(answerForPhone(nearError(status, code))).toEqual({ result: "not_sent" });
     }
@@ -49,9 +54,10 @@ describe("what the phone is told when a payment doesn't go through", () => {
   });
 
   it("never calls a payment refused when it might have been sent", () => {
-    for (const [status, code] of [[503, "transaction_unconfirmed"], [502, "provider_response_invalid"], [500, "internal_error"], [503, "provider_unavailable"]] as const) {
+    for (const [status, code] of [[503, "transaction_unconfirmed"], [502, "provider_response_invalid"], [500, "internal_error"]] as const) {
       expect(answerForPhone(nearError(status, code))).toEqual({ result: "unknown" });
     }
     expect(answerForPhone(new Error("socket hang up"))).toEqual({ result: "unknown" });
+    expect(answerForPhone(nearError(503, "provider_unavailable", { retryable: true }))).toEqual({ result: "unknown" });
   });
 });

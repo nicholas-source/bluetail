@@ -28,9 +28,9 @@ import {
   type TokenView,
 } from "@near-intents-agent-api/sdk";
 import { limitPolicy } from "../../src/lib/limit.ts";
-import { near, passOn, paymentUrl } from "../../src/lib/near.ts";
+import { near, passOn, paymentUrl, whyNot } from "../../src/lib/near.ts";
 import { signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
-import { answerForPhone, type PhoneAnswer } from "../../src/lib/refusal.ts";
+import type { PhoneAnswer } from "../../src/lib/refusal.ts";
 import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
 import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
 
@@ -200,7 +200,7 @@ async function send(payment: Payment): Promise<Payment> {
       payment.code = end.failure_code ?? undefined;
     }
   } catch (error) {
-    const { result } = answerForPhone(error);
+    const { result } = await whyNot(error, id, grantId);
     payment.code = error instanceof AgentApiError ? error.code : String(error);
     record("payment: refused", error instanceof AgentApiError ? { status: error.status, errors: error.errors } : String(error));
     if (result !== "unknown") payment.outcome = result;

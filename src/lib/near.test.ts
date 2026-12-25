@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { passOn } from "./near.ts";
+import { isPayment, passOn, paymentUrl, whyNot } from "./near.ts";
 import { answerForPhone } from "./refusal.ts";
+import { USDT } from "./usdt.ts";
 
 // The spacing is deliberate: the phone signed these exact bytes, so nothing may tidy them on the way.
 const payment = {
@@ -57,5 +58,52 @@ describe("passing a payment on", () => {
     vi.stubGlobal("fetch", fetch);
     await expect(passOn(payment)).rejects.toThrow("NEAR_INTENTS_AGENT_API_KEY");
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the relay will carry", () => {
+  const good = { asset: USDT, amount: "100000000000000000", chain: "bsc", recipient: `0x${"c".repeat(40)}`, async: true };
+  const says = (change: object) => isPayment(JSON.stringify({ ...good, ...change }));
+
+  it("a plain payment of any size: too much is NEAR's to refuse", () => {
+    expect(says({})).toBe(true);
+    expect(says({ amount: `50${"0".repeat(18)}` })).toBe(true);
+  });
+
+  it.each([
+    ["a preview, which uses up the wallet's daily operations", { dry: true }],
+    ["a preview that says it isn't one", { dry: false }],
+    ["an extra note", { reference: "hello" }],
+    ["another asset", { asset: "nep141:wrap.near" }],
+    ["another chain", { chain: "eth" }],
+    ["an amount that isn't one", { amount: "-1" }],
+    ["a bad address", { recipient: "0xabc" }],
+    ["one we'd wait too long for", { async: false }],
+  ])("not %s", (_, change) => expect(says(change)).toBe(false));
+
+  it.each(["", "[]", "null", "{}", '{"constructor":1,"a":1,"b":1,"c":1,"d":1}'])("not %s", (body) => expect(isPayment(body)).toBe(false));
+
+  it("goes to one address, however ours was typed", () => {
+    vi.stubEnv("NEAR_INTENTS_AGENT_API_URL", "https://near.test/");
+    expect(paymentUrl("w")).toBe("https://near.test/v1/agents/w/withdraw");
+  });
+});
+
+describe("a phone NEAR won't recognise", () => {
+  const ask = async (grant: object) => {
+    vi.stubGlobal("fetch", answer(401, refusal("grant_proof_invalid")));
+    const error = await passOn(payment).catch((e: unknown) => e);
+    vi.stubGlobal("fetch", answer(200, JSON.stringify({ data: [{ grant_id: "other", revoked_at: "2026-12-25T00:00:00Z" }, { grant_id: "g", ...grant }] }), { "content-type": "application/json" }));
+    return whyNot(error, payment.walletId, "g");
+  };
+  const later = "2099-01-01T00:00:00Z";
+
+  it("is told when it was cancelled at home, or has run out", async () => {
+    expect(await ask({ revoked_at: "2026-12-25T00:00:00Z", expires_at: later })).toEqual({ result: "cancelled" });
+    expect(await ask({ revoked_at: null, expires_at: "2026-01-01T00:00:00Z" })).toEqual({ result: "cancelled" });
+  });
+
+  it("isn't told that when it still has permission", async () => {
+    expect(await ask({ revoked_at: null, expires_at: later })).toEqual({ result: "not_sent" });
   });
 });

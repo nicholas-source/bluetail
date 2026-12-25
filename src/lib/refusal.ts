@@ -16,7 +16,7 @@ export type PhoneAnswer =
   | { result: "refused" }
   /** Nothing was sent. Something got in the way, such as another payment going through. */
   | { result: "not_sent" }
-  /** Nothing was sent. This phone was cancelled, or the wallet is locked. */
+  /** Nothing was sent. This phone was cancelled or has run out, or the wallet is locked. */
   | { result: "cancelled" }
   /** Nothing was sent. The address isn't one that can receive. */
   | { result: "bad_address" }
@@ -43,8 +43,20 @@ const BY_CODE: Record<string, PhoneAnswer["result"]> = {
   provider_refused: "not_sent",
   rate_limited: "not_sent",
   route_unavailable: "not_sent",
-  grant_proof_invalid: "not_sent",
+  grant_proof_invalid: "not_sent", // or this phone was cancelled: whyNot in near.ts finds out
   key_verification_unavailable: "not_sent",
+  request_failed: "not_sent",
+  refund_address_required: "not_sent",
+  unsupported_token: "not_sent",
+  unsupported_chain: "not_sent",
+  policy_not_found: "not_sent",
+  // Turned away before NEAR looks at the payment.
+  invalid_api_key: "not_sent",
+  api_key_retired: "not_sent",
+  validation_failed: "not_sent",
+  invalid_json: "not_sent",
+  agent_not_found: "not_sent",
+  grant_wallet_mismatch: "not_sent",
   agent_grant_required: "cancelled",
   wallet_frozen: "cancelled",
   agent_archived: "cancelled",
@@ -56,5 +68,7 @@ const BY_CODE: Record<string, PhoneAnswer["result"]> = {
 /** Anything NEAR doesn't document as "nothing was sent" is "unknown": never call money safe when it may have gone. */
 export function answerForPhone(error: unknown): PhoneAnswer {
   if (!(error instanceof AgentApiError)) return { result: "unknown" };
+  // Without "retryable" this one is a recorded ending, and NEAR says nothing was submitted.
+  if (error.code === "provider_unavailable") return { result: error.retryable ? "unknown" : "not_sent" };
   return { result: BY_CODE[error.code] ?? "unknown" };
 }

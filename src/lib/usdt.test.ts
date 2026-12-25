@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseUsdt, showUsdt } from "./usdt.ts";
+import { nearestCent, parseUsdt, showUsdt } from "./usdt.ts";
 
 describe("reading an amount someone typed", () => {
   it("turns it into atomic units without rounding", () => {
@@ -24,5 +24,10 @@ describe("showing an amount", () => {
 
   it("rounds down, so it never promises more than there is", () => {
     expect(showUsdt(799_999_999_999_999_999n)).toBe("0.79");
+  });
+
+  it("goes to the nearest cent only when asked to", () => {
+    expect(showUsdt(nearestCent(89_995_447_927_095_715n))).toBe("0.09");
+    expect(showUsdt(nearestCent(4_999_999_999_999_999n))).toBe("0.00");
   });
 });
