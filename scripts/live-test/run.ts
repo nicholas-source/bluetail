@@ -8,6 +8,7 @@
 //   pnpm live-test fund                     where to send USDT, and has it arrived?
 //   pnpm live-test pay 0.10 0x…             one payment, signed by the phone
 //   pnpm live-test rob 0x…                  ask for too much, then take everything the limit allows
+//   pnpm live-test forge                    is it the signature that NEAR checks? (moves nothing)
 //   pnpm live-test look                     what can a stranger find out?
 //   pnpm live-test receipts                 check each receipt against NEAR's public log
 //   pnpm live-test cancel-phone 0x…         end the phone's permission, then try to pay
@@ -30,7 +31,7 @@ import {
 import { ALLOWED, TOO_MUCH } from "../../src/lib/amounts.ts";
 import { limitPolicy } from "../../src/lib/limit.ts";
 import { near, passOn, paymentUrl, whyNot } from "../../src/lib/near.ts";
-import { signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
+import { createPhoneKey, signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
 import type { PhoneAnswer } from "../../src/lib/refusal.ts";
 import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
 import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
@@ -244,6 +245,40 @@ async function rob(recipient: string) {
   throw new Error("The limit didn't hold.");
 }
 
+/** The same signature in its other valid form, which browsers also give and NEAR's kit never makes. */
+function otherForm(proof: string): string {
+  const order = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+  const [head, claims, signature] = proof.split(".") as [string, string, string];
+  const bytes = Buffer.from(signature, "base64url");
+  const s = order - BigInt(`0x${bytes.subarray(32).toString("hex")}`);
+  const flipped = Buffer.concat([bytes.subarray(0, 32), Buffer.from(s.toString(16).padStart(64, "0"), "hex")]);
+  return `${head}.${claims}.${flipped.toString("base64url")}`;
+}
+
+/** Asks for $50 five ways. Every one is over the limit, so none can move money: what differs is NEAR's reason. */
+async function forge() {
+  const { id, grantId } = wallet();
+  const recipient = `0x${"0".repeat(36)}dEaD`;
+  const payment = (amount: string) => JSON.stringify({ asset: USDT, amount: String(parseUsdt(amount)), chain: BNB_CHAIN, recipient, async: true });
+  const phone = await phoneKey();
+  const ask = async (what: string, from: PhoneKey, change: { body?: string; proof?: (proof: string) => string } = {}) => {
+    const body = payment("50");
+    const idempotencyKey = createIdempotencyKey();
+    const proof = await signRequest(from, { grantId, method: "POST", url: paymentUrl(id), body, idempotencyKey });
+    const answer = await passOn({ walletId: id, body: change.body ?? body, idempotencyKey, proof: change.proof?.(proof) ?? proof }).then(
+      (accepted) => `ACCEPTED ${accepted.correlation_id}`,
+      (error: unknown) => (error instanceof AgentApiError ? `${error.status} ${error.code}` : String(error)),
+    );
+    record(`forge: ${what}`, answer);
+    say(`${what}: ${answer}`);
+  };
+  await ask("Signed by the phone", phone);
+  await ask("Signed by another key", await createPhoneKey());
+  await ask("Amount changed after signing", phone, { body: payment("49") });
+  await ask("Address changed after signing", phone, { body: payment("50").replace("dEaD", "bEEF") });
+  await ask("The signature's other form", phone, { proof: otherForm });
+}
+
 async function bnbChain(method: string, params: unknown[]) {
   const response = await fetch("https://bsc-dataseed.bnbchain.org", {
     method: "POST",
@@ -313,6 +348,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   fund,
   pay: () => pay(rest[0] ?? "", rest[1] ?? ""),
   rob: () => rob(rest[0] ?? ""),
+  forge,
   look,
   receipts,
   "cancel-phone": () => cancelPhone(rest[0] ?? ""),
