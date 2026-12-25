@@ -8,5 +8,5 @@ Status: in development. The public page is built and tested without NEAR. No wal
 
 ## Pages
 
-- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $5 or $0.10.
+- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $0.30 or $0.10.
 - [At home](/home): what that phone never shows.

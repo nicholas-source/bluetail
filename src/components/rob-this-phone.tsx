@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { ALLOWED, TOO_MUCH } from "@/lib/amounts";
 import { resume, take, type Drawer, type Pending, type TakeState } from "@/lib/take";
 import type { Today } from "@/lib/today";
 import { parseUsdt } from "@/lib/usdt";
@@ -10,7 +11,7 @@ import { Doorway, type DoorwayHandle } from "./doorway";
 import { outcome } from "./outcome";
 import { StateCoin } from "./state-coin";
 
-const AMOUNTS = ["50", "5", "0.10"];
+const AMOUNTS = [...TOO_MUCH, ALLOWED];
 const COIN = parseUsdt("0.10")!;
 const POLL = 30_000;
 

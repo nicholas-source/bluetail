@@ -27,6 +27,7 @@ import {
   type StatusResponse,
   type TokenView,
 } from "@near-intents-agent-api/sdk";
+import { ALLOWED, TOO_MUCH } from "../../src/lib/amounts.ts";
 import { limitPolicy } from "../../src/lib/limit.ts";
 import { near, passOn, paymentUrl, whyNot } from "../../src/lib/near.ts";
 import { signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
@@ -34,9 +35,9 @@ import type { PhoneAnswer } from "../../src/lib/refusal.ts";
 import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
 import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
 
-// Small on purpose: three payments use up the day.
-const DAILY = "0.30";
-const EACH = "0.10";
+// Small on purpose: two payments use up the day.
+const DAILY = "0.20";
+const EACH = ALLOWED;
 
 type Payment = {
   key: string;
@@ -228,7 +229,7 @@ async function pay(amount: string, recipient: string): Promise<Payment> {
 }
 
 async function rob(recipient: string) {
-  for (const tooMuch of ["50", "5"]) {
+  for (const tooMuch of TOO_MUCH) {
     const { outcome } = await pay(tooMuch, recipient);
     if (outcome !== "refused") throw new Error(`$${tooMuch} should have been refused, and wasn't.`);
   }

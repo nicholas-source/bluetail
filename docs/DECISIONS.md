@@ -118,3 +118,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Context:** Two sentences in earlier entries were too strong.
 **Decision:** D-007 said the most the demo can ever cost is its own daily limit. It's the daily limit each day, and never more than the wallet holds. D-006 said asking for more never measures the balance. A refusal never gives an amount, but if the wallet holds less than what's left today, a refusal can hint at that.
 **Consequences:** The demo wallet has to hold more than its daily limit, or the page shows money left that NEAR won't send.
+
+## D-017 · The middle amount is $0.30 · 2026-12-25 · accepted
+
+**Context:** The page offers two amounts that are refused and one that isn't. The demo wallet will hold about $0.50. Refusing $5 from a wallet without $5 shows nothing about the limit.
+**Decision:** Offer $50, $0.30 and $0.10, with a limit of $0.20 a day and $0.10 a payment. While the wallet holds $0.30 or more, only the limit can explain that refusal, and the home view says so. It says nothing when the money wasn't there.
+**Alternatives:** Keeping $5 and holding more than that in a wallet whose phone key is public.
+**Consequences:** The wallet has to be topped up before it falls below $0.30.

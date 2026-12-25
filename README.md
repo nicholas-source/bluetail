@@ -10,7 +10,7 @@ A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people
 
 ## Try to rob it
 
-The public page hands you someone's unlocked phone. You ask for $50, $5 or $0.10 and see what NEAR allows, then open the page the phone never showed you. The demo phone's key is public on purpose: your own browser signs with it, so a refusal comes from NEAR and not from us.
+The public page hands you someone's unlocked phone. You ask for $50, $0.30 or $0.10 and see what NEAR allows, then open the page the phone never showed you. The demo phone's key is public on purpose: your own browser signs with it, so a refusal comes from NEAR and not from us.
 
 It opens once the demo wallet exists. Until then it says "Not open yet".
 
