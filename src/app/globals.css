@@ -1,79 +1,116 @@
 @import "tailwindcss";
 
-/* Tokens: the only place raw values live. Colours and type are not final. */
+/* The Doorway. Tokens: the only place raw values live.
+   Blue is today's money. Gold is the money at home. Neither is used for anything else. */
 @theme {
-  /* Type: rem floors and ceilings, fluid between a 375 px phone and a 1440 px desktop. */
-  --text-display: clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
-  --text-display--line-height: 1.08;
-  --text-h1: clamp(1.875rem, 1.4rem + 2vw, 3.25rem);
-  --text-h1--line-height: 1.12;
-  --text-h2: clamp(1.5rem, 1.25rem + 1.1vw, 2.25rem);
+  /* Type. rem floors and ceilings, fluid between a 320 px phone and a wide laptop. */
+  --font-display: var(--font-funnel), system-ui, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --text-display: clamp(2rem, 1.1rem + 4.6vw, 2.75rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.035em;
+  --text-display-wide: clamp(2.5rem, 4.35vw, 5rem);
+  --text-display-wide--line-height: 1.05;
+  --text-display-wide--letter-spacing: -0.035em;
+  --text-display-short: 1.75rem;
+  --text-figure: clamp(2.5rem, 2rem + 2vw, 3.25rem);
+  --text-figure--line-height: 1;
+  --text-figure--letter-spacing: -0.03em;
+  --text-total: clamp(4rem, 2.2rem + 9vw, 8rem);
+  --text-total--line-height: 0.95;
+  --text-total--letter-spacing: -0.03em;
+  --text-h2: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
   --text-h2--line-height: 1.2;
-  --text-h3: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
-  --text-h3--line-height: 1.3;
-  --text-lede: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  --text-lede: 1.0625rem;
   --text-lede--line-height: 1.5;
   --text-body: 1rem;
-  --text-body--line-height: 1.55;
+  --text-body--line-height: 1.5;
   --text-small: 0.875rem;
   --text-small--line-height: 1.45;
-  --text-label: 0.75rem;
-  --text-label--line-height: 1.3;
 
-  /* Colour: semantic names only. */
-  --color-surface: oklch(0.99 0 0);
-  --color-surface-raised: oklch(0.965 0.003 260);
-  --color-text: oklch(0.21 0.012 260);
-  --color-text-muted: oklch(0.46 0.012 260);
-  --color-border: oklch(0.62 0.01 260); /* controls and focus-adjacent edges: 3:1 */
-  --color-divider: oklch(0.9 0.005 260); /* decorative lines only */
-  --color-accent: oklch(0.48 0.16 255);
-  --color-success: oklch(0.47 0.12 150);
-  --color-warning: oklch(0.5 0.11 70);
-  --color-danger: oklch(0.5 0.19 27);
+  /* Colour: outside, where today's money is. */
+  --color-sky: #76aff5;
+  --color-surface: #f4f9ff;
+  --color-surface-tint: #dbe8ff; /* a chosen amount */
+  --color-text: #04123f;
+  --color-text-muted: #3f4d78;
+  --color-border: #7384ae; /* controls: 3:1 on the panel */
+  --color-divider: #d3def2;
+  --color-today: #0f46ff; /* today's money, and focus */
+  --color-action: #04123f; /* the one main button */
+  --color-action-hover: #12266b;
+  --color-on-action: #f4f9ff;
+
+  /* Colour: home. Never used on a phone's own screen. */
+  --color-room: #f4c49a;
+  --color-room-floor: #f6cba4;
+  --color-home: #f2cf8e;
+  --color-room-text: #301503;
+  --color-room-surface: #fff4e6;
+  --color-room-deep: #eeb384; /* the same light, hovered and pressed */
+  --color-room-deeper: #e3a271;
+
+  /* Shape */
+  --radius-control: 0.75rem;
+  --radius-panel: 1.25rem;
+
+  /* Depth. One light, from above and to the left. */
+  --shadow-panel: 0 1px 1px rgb(4 18 63 / 0.06), 0 6px 12px -4px rgb(4 18 63 / 0.12), 0 28px 48px -16px rgb(4 18 63 / 0.28);
+  --shadow-sheet: 0 -1px 1px rgb(4 18 63 / 0.05), 0 -16px 40px -12px rgb(4 18 63 / 0.22);
+  --shadow-button:
+    inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -2px 0 rgb(0 0 0 / 0.35), 0 1px 2px rgb(4 18 63 / 0.4),
+    0 10px 18px -8px rgb(4 18 63 / 0.55);
+  --shadow-button-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -2px 0 rgb(0 0 0 / 0.35), 0 2px 4px rgb(4 18 63 / 0.35),
+    0 16px 26px -8px rgb(4 18 63 / 0.6);
+  --shadow-button-pressed: inset 0 2px 5px rgb(0 0 0 / 0.5), 0 0 0 rgb(4 18 63 / 0);
+
+  /* Motion */
+  --duration-press: 90ms;
+  --duration-feedback: 180ms;
+  --ease-out-soft: cubic-bezier(0.22, 0.8, 0.3, 1);
 
   /* Layout */
-  --container-page: 76rem;
+  --spacing-gutter: clamp(1.25rem, 6vw, 5.5rem);
+  --spacing-stage: max(100svh, 44rem); /* a laptop's first screen, never squashed */
+  --spacing-foot: max(1.25rem, env(safe-area-inset-bottom)); /* clear of a phone's home bar */
+  --container-column: min(36vw, 40rem); /* the words, beside the picture */
+  --container-note: 30rem;
+
+  /* Beside each other only when there's width for it: a tall tablet gets the phone's layout. */
+  --breakpoint-*: initial;
 }
 
-/* Follows the visitor's system setting until the final theme is in. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-surface: oklch(0.17 0.008 260);
-    --color-surface-raised: oklch(0.22 0.01 260);
-    --color-text: oklch(0.95 0.005 260);
-    --color-text-muted: oklch(0.74 0.01 260);
-    --color-border: oklch(0.5 0.01 260);
-    --color-divider: oklch(0.3 0.01 260);
-    --color-accent: oklch(0.74 0.13 255);
-    --color-success: oklch(0.74 0.13 150);
-    --color-warning: oklch(0.8 0.12 75);
-    --color-danger: oklch(0.7 0.16 25);
-  }
-}
+@custom-variant beside (@media (min-width: 60rem) and (min-aspect-ratio: 5/4));
+
+@custom-variant short (@media (max-height: 37.5rem) and (max-width: 60rem));
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    background: var(--color-sky);
   }
 
   body {
-    background: var(--color-surface);
     color: var(--color-text);
+    font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
   }
 
   /* Inputs at 16 px, or iOS zooms the page on focus. */
-  input,
-  select,
-  textarea {
+  input {
     font-size: max(1rem, 100%);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: 3px solid var(--color-today);
+    outline-offset: 3px;
+  }
+
+  /* On the wall itself, blue on blue wouldn't show. */
+  .on-picture :focus-visible {
+    outline-color: var(--color-text);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -85,5 +122,310 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+@layer components {
+  .money {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    /* The figures are set tight. The sign keeps its own room, or it touches a 4. */
+    &::first-letter {
+      letter-spacing: 0;
+    }
+  }
+
+  /* The total at home. A long one gets smaller, so it never runs off the side. */
+  .total {
+    container-type: inline-size;
+    line-height: var(--text-total--line-height);
+
+    & > span {
+      display: block;
+      font-size: min(var(--text-total), 200cqi / var(--characters));
+      letter-spacing: var(--text-total--letter-spacing);
+      white-space: nowrap;
+
+      &::first-letter {
+        letter-spacing: 0;
+      }
+    }
+  }
+
+  /* The picture.Everything in it is placed in the picture's own units, and --u says how big one is.
+     --ox and --oy put the picture's origin on the page. The page's flat colour carries on past its edges. */
+  .picture {
+    position: relative;
+    z-index: 0;
+    height: calc(610 * var(--u));
+    --u: clamp(56vw / 610, (100svh - 32.5rem) / 610, 80vw / 610); /* small enough to keep the button on the first screen */
+    --ox: calc(50% - 378 * var(--u));
+    --oy: calc(100% - 742 * var(--u));
+  }
+
+  /* A small phone with its browser bars showing: a smaller picture, so the button still fits. */
+  @media (max-height: 37.5rem) and (max-width: 60rem) {
+    .picture:not(.picture-home) {
+      --u: calc(49vw / 610);
+    }
+  }
+
+  .picture picture {
+    display: contents;
+  }
+
+  .picture img,
+  .picture canvas {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .picture-plate {
+    left: calc(var(--ox) - 250 * var(--u));
+    top: calc(var(--oy) - 500 * var(--u));
+    width: calc(1250 * var(--u));
+    height: calc(1400 * var(--u));
+  }
+
+  .picture-coin {
+    left: calc(var(--ox) - 40 * var(--u));
+    top: calc(var(--oy) + 120 * var(--u));
+    width: calc(1040 * var(--u));
+    height: calc(640 * var(--u));
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .picture {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      --u: 0.0729vw;
+      --ox: calc(100% - 786 * var(--u));
+      --oy: calc(54% - 430 * var(--u));
+    }
+
+    .picture-plate {
+      left: calc(var(--ox) - 700 * var(--u));
+      width: calc(1700 * var(--u));
+    }
+  }
+
+  /* The room at home: the same units, another view. Used on the owner's page and nowhere near a phone. */
+  .picture-home {
+    height: calc(790 * var(--u));
+    --u: calc(100vw / 760);
+    --ox: calc(50% - 450 * var(--u));
+    --oy: calc(100% - 905 * var(--u));
+  }
+
+  .picture-loose {
+    left: calc(var(--ox) + 10 * var(--u));
+    top: calc(var(--oy) + 770 * var(--u));
+    width: calc(880 * var(--u));
+    height: calc(130 * var(--u));
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .picture-home {
+      height: auto;
+      --u: min(0.0729vw, 0.118vh);
+      --ox: calc(100% - 880 * var(--u));
+      --oy: calc(52% - 522 * var(--u));
+    }
+  }
+
+  .button-main,
+  .button-quiet {
+    display: inline-flex;
+    width: 100%;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border-radius: var(--radius-control);
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    /* High-contrast mode drops shadows and backgrounds. */
+    @media (forced-colors: active) {
+      border: 2px solid;
+    }
+  }
+
+  /* The one main button. It's the only raised thing in the panel. */
+  .button-main {
+    background: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0)) var(--color-action);
+    color: var(--color-on-action);
+    box-shadow: var(--shadow-button);
+    transition:
+      background-color var(--duration-feedback) var(--ease-out-soft),
+      box-shadow var(--duration-feedback) var(--ease-out-soft),
+      translate var(--duration-press) var(--ease-out-soft);
+
+    @media (hover: hover) {
+      &:hover:not([aria-disabled="true"]) {
+        background-color: var(--color-action-hover);
+        box-shadow: var(--shadow-button-hover);
+        translate: 0 -1px;
+      }
+    }
+
+    &:active:not([aria-disabled="true"]) {
+      background-color: var(--color-action);
+      box-shadow: var(--shadow-button-pressed);
+      translate: 0 2px;
+    }
+
+    /* Working: still clearly the button, but flat, because pressing it does nothing. */
+    &[aria-busy="true"] {
+      box-shadow: none;
+      cursor: progress;
+    }
+
+    /* Off: no depth, no colour. */
+    &[aria-disabled="true"]:not([aria-busy="true"]) {
+      background: var(--color-divider);
+      color: var(--color-text-muted);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  }
+
+  /* The way into the room, in the light from the doorway: the one warm thing in the panel. */
+  .button-home {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    border-radius: var(--radius-control);
+    padding-inline: 0.75rem;
+    background-color: var(--color-room);
+    font-weight: 700;
+    transition: background-color var(--duration-feedback) var(--ease-out-soft);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-room-deep);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-room-deeper);
+    }
+
+    @media (forced-colors: active) {
+      border: 2px solid;
+    }
+  }
+
+  /* A way back from the money at home. An outline, so the figure stays the strongest thing there. */
+  .button-quiet {
+    box-shadow: inset 0 0 0 2px currentColor;
+    transition: background-color var(--duration-feedback) var(--ease-out-soft);
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--color-room-deep);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-room-deeper);
+    }
+  }
+
+  /* An amount. The chosen one is tinted and outlined, and stays quieter than the button. */
+  .chip {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+    transition:
+      background-color var(--duration-feedback) var(--ease-out-soft),
+      box-shadow var(--duration-feedback) var(--ease-out-soft);
+
+    @media (hover: hover) {
+      &:hover {
+        background: rgb(219 232 255 / 0.5);
+      }
+    }
+
+    &:active {
+      background: var(--color-surface-tint);
+    }
+
+    &:has(:checked) {
+      background: var(--color-surface-tint);
+      box-shadow: inset 0 0 0 2px var(--color-today);
+      font-weight: 700;
+    }
+
+    &:has(:focus-visible) {
+      outline: 3px solid var(--color-today);
+      outline-offset: 3px;
+    }
+
+    &:has(:disabled) {
+      cursor: default;
+      color: var(--color-text-muted);
+
+      &:not(:has(:checked)) {
+        background: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid;
+
+      &:has(:checked) {
+        border-width: 3px;
+      }
+    }
+  }
+
+  .link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-thickness var(--duration-feedback);
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    &:active {
+      opacity: 0.75;
+    }
+  }
+
+  .waiting {
+    width: 1.125rem;
+    height: 1.125rem;
+    border-radius: 50%;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    animation: roll 0.9s linear infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      border-right-color: currentColor;
+    }
+  }
+}
+
+@keyframes roll {
+  to {
+    rotate: 1turn;
   }
 }

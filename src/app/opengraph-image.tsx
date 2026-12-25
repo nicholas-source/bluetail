@@ -1,31 +1,28 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import site from "@/lib/site.json";
 
-// The link preview on X, Discord and Telegram, and the gallery thumbnail.
-// Once the signature component exists, draw it here too: one world on every surface.
-export const alt = `${site.name}: ${site.thesis}`;
+// The link preview on X, Discord and Telegram, and the gallery thumbnail: the same doorway as the page.
+export const alt = `${site.name}: ${site.thesis} Blue coins worth 10¢ each lie outside a small lit doorway.`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function Image() {
+const asset = (name: string) => readFile(join(process.cwd(), "src/app/preview-image", name));
+
+export default async function Image() {
+  const [doorway, font] = await Promise.all([asset("doorway.jpg"), asset("funnel-display-700.ttf")]);
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: 72,
-          background: site.themeColor,
-          color: "#f5f5f4",
-        }}
-      >
-        <div style={{ fontSize: 36, letterSpacing: 2 }}>{site.name.toUpperCase()}</div>
-        <div style={{ fontSize: 64, lineHeight: 1.1, fontWeight: 600 }}>{site.thesis}</div>
+      <div style={{ width: "100%", height: "100%", display: "flex", color: "#04123f", fontFamily: "Funnel Display" }}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text */}
+        <img src={`data:image/jpeg;base64,${doorway.toString("base64")}`} width={1200} height={630} style={{ position: "absolute" }} />
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 56, width: 660 }}>
+          <div style={{ fontSize: 34, letterSpacing: "-0.02em" }}>{site.name}</div>
+          <div style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: "-0.035em", paddingBottom: 170 }}>{site.thesis}</div>
+        </div>
       </div>
     ),
-    size,
+    { ...size, fonts: [{ name: "Funnel Display", data: font, weight: 700 }] },
   );
 }

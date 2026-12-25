@@ -3,10 +3,10 @@ import site from "@/lib/site.json";
 
 export default function NotFound() {
   return (
-    <main className="mx-auto max-w-page px-4 py-16 sm:px-8 sm:py-24">
-      <p className="text-small text-text-muted">{site.name}</p>
-      <h1 className="mt-2 text-h1 font-semibold">There&rsquo;s nothing at this address.</h1>
-      <Link href="/" className="mt-6 inline-flex min-h-11 items-center text-accent underline underline-offset-4">
+    <main className="on-picture min-h-svh px-gutter py-4 beside:py-8">
+      <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+      <h1 className="mt-16 max-w-note font-display text-display font-semibold text-balance">There&rsquo;s nothing at this address.</h1>
+      <Link href="/" className="link mt-6">
         Back to {site.name}
       </Link>
     </main>

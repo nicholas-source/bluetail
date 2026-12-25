@@ -1,13 +1,51 @@
-import { Signature } from "@/components/signature";
+import { cacheLife } from "next/cache";
+import { Doorway } from "@/components/doorway";
+import { RobThisPhone } from "@/components/rob-this-phone";
+import { demoWallet } from "@/lib/demo";
 import site from "@/lib/site.json";
+import { readToday, type Today } from "@/lib/today";
 
-// First screen: the claim in the server's own HTML. The layout is not final.
-export default function Home() {
+// The last read is part of the page's own HTML, about a minute old at most. The browser then reads again.
+async function lastRead(walletId: string): Promise<Today> {
+  "use cache";
+  cacheLife("minutes");
+  return readToday(walletId);
+}
+
+const [what, how] = site.what.split(", ");
+
+/** The public page. It never receives the balance: see src/app/api/no-balance.test.ts. */
+export default async function RobPage() {
+  const demo = demoWallet();
+  const today = demo && (await lastRead(demo.walletId).catch(() => null));
+
   return (
-    <main className="mx-auto max-w-page px-4 py-12 sm:px-8 sm:py-20">
-      <h1 className="text-display font-semibold tracking-tight text-balance">{site.thesis}</h1>
-      <p className="mt-6 max-w-[65ch] text-lede text-pretty text-text-muted">{site.lede}</p>
-      <Signature />
+    <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
+      <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
+        <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+        {/* The whole sentence where there's room for it, and its first half on a phone. */}
+        <p className="text-small font-semibold whitespace-nowrap">
+          {what}
+          <span className="hidden beside:inline">, {how}</span>
+        </p>
+      </header>
+      <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
+        <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</h1>
+        {demo ? <RobThisPhone initial={today} /> : <NotOpen />}
+      </div>
     </main>
+  );
+}
+
+/** Before the first wallet exists. Nothing here pretends otherwise. */
+function NotOpen() {
+  return (
+    <>
+      <Doorway coins={null} />
+      <section className="relative z-10 mt-auto rounded-t-panel bg-surface px-gutter pt-6 pb-8 shadow-sheet beside:mt-8 beside:rounded-panel beside:p-7 beside:shadow-panel">
+        <h2 className="font-display text-h2 font-bold">Not open yet</h2>
+        <p className="mt-2 text-pretty">You’ll be able to try to rob a real wallet here. We haven’t made it yet, so there’s nothing to take.</p>
+      </section>
+    </>
   );
 }
