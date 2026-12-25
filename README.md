@@ -4,7 +4,7 @@
 
 A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people who keep their savings on the phone they carry. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-**Status:** in development. The public page is built and tested without NEAR. On NEAR's real service, a test wallet holding 0.51 USDT with a $0.20 daily limit paid out $0.10 twice and refused the third, with money still in it ([what happened](docs/evidence/2026-12-25-the-limit-held.md)). It also refuses any payment changed after signing ([what came back](docs/evidence/2026-12-25-refusals.md)). Those keys were made on a laptop: no phone has done it yet. Setting up your own home key and phone isn't built yet. Nothing has been audited.
+**Status:** in development. The public page is built and tested without NEAR. On NEAR's real service, a test wallet holding 0.51 USDT with a $0.20 daily limit paid out $0.10 twice and refused the third, with money still in it ([what happened](docs/evidence/2026-12-25-the-limit-held.md)). It also refuses any payment changed after signing ([what came back](docs/evidence/2026-12-25-refusals.md)). Those keys were made on a laptop: no phone has done it yet. Setting up your own home key and phone is built and tested in Chrome without NEAR. It hasn't run on NEAR's real service, and it's closed on the live site. Changing the limit and cancelling a phone from the app aren't built yet. Nothing has been audited.
 
 [Every claim, and whether it's proven yet](docs/EVIDENCE.md)
 

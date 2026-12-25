@@ -125,3 +125,32 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** Offer $50, $0.30 and $0.10, with a limit of $0.20 a day and $0.10 a payment. While the wallet holds $0.30 or more, only the limit can explain that refusal, and the home view says so. It says nothing when the money wasn't there.
 **Alternatives:** Keeping $5 and holding more than that in a wallet whose phone key is public.
 **Consequences:** The wallet has to be topped up before it falls below $0.30.
+
+## D-018 · A phone is let in with a code, sealed notes and a number · 2026-12-25 · accepted
+
+**Context:** At set-up the computer needs the phone's public key, and the phone needs to know which wallet it pays from. Neither may trust our server to pass those on honestly.
+**Decision:** The computer shows a code holding a random secret. The phone scans it, makes its own key and leaves a note for the computer on our server, sealed with that secret. Each note can be written once and lasts an hour. Both screens then show the same four digits, worked out from the secret and the phone's key, and the owner says whether they match before anything is signed. The secret sits after the `#` in the link, so it never reaches our server, and the page takes it out of the address bar.
+**Alternatives:** Typing a code into the phone: slower and easier to get wrong. Plain notes: our server could swap in its own key.
+**Consequences:** If someone else scans the code first, the owner's phone is told so and the owner makes a new one. A phone that already has a wallet asks before a new code can replace it, because anyone can send a link.
+**Evidence:** `src/lib/pair.test.ts`
+
+## D-019 · Home opens with the home key, for half an hour · 2026-12-25 · accepted
+
+**Context:** The owner needs to see the balance at home. The phone knows the wallet's ID, so an ID can't be what opens it.
+**Decision:** The home key signs a question from us. We find its wallet at NEAR by a fingerprint of the key's name, check the signature against the owner NEAR has on record, and give the browser a pass for 30 minutes. Scripts on the page can't read the pass. We keep no accounts and no database.
+**Alternatives:** A password: one more secret, and one that can be told to someone.
+**Consequences:** Changing the partner key locks everyone out until they answer again. A home key that can copy itself is refused here too, not only when it's made.
+**Evidence:** `src/lib/home-proof.test.ts`, `src/lib/home.test.ts`
+
+## D-020 · One limit, not two, and a permission that ends within a year · 2026-12-25 · accepted
+
+**Context:** NEAR takes a cap on the day and one on each payment, and lets a phone's permission last at most 365 days.
+**Decision:** An owner chooses only the day's limit, from $0.10 to $10,000. A single payment may use all of it. The phone's permission lasts 364 days, and set-up shows the date it ends.
+**Alternatives:** Asking for both caps: a second number to explain, which doesn't change what a thief gets in a day.
+**Consequences:** One refused payment tells the owner about one number. After a year the phone has to be let in again.
+
+## D-021 · Set-up stays closed until it's switched on · 2026-12-25 · accepted
+
+**Context:** Set-up lets anyone put real money into a beta that nobody has audited. Changing the limit, cancelling a phone and moving savings out aren't built yet.
+**Decision:** `/setup`, signing in at home and the pairing notes work only while `OWN_WALLETS=open`. The live site doesn't set it.
+**Consequences:** A visitor to `/setup` is told it isn't open yet.

@@ -42,6 +42,8 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 - It can never be changed or recovered. A lost home key means the rules can't be changed again.
 - **It is tied to one web address for good** (`origin` and `rp_id`, HTTPS only). Move the site to another domain and every home key made on the old one stops working. The address has to be final before the first real wallet.
 - Creating the wallet and authorising the phone can share one signature: `agent_create` takes an optional `grant`.
+- Whether a passkey can copy itself is bit `0x08` of byte 32 of its authenticator data. It's there when the key is made and in every signature, so both are checked (seen in Chrome 2026-12-25, with its test authenticator).
+- NEAR keeps no list of owners we can search by key, so each wallet carries a fingerprint of its home key's name in `external_user_id` (`nameFor` in `src/lib/set-up.ts`).
 - Signing windows: about 570 seconds for creating a wallet, about 270 for giving or cancelling a permission.
 - Show the preview, the terms and the risk notice before the owner signs.
 
@@ -79,6 +81,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 **Money in**
 
 - `POST /v1/agents/{agent_id}/deposit` needs no permission. Without an amount, the address stays open for 3 days. At most 100 addresses a day.
+- Each address is for one payment. An unpaid one shows in the history only with `include_unpaid=true`, so the app reuses it instead of asking for another.
 - A failed deposit goes back to the wallet's own balance, never to the sender.
 
 **Receipts**
@@ -97,6 +100,10 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 - **The deposit and the payout are public on BNB Chain.** Only what happens between them is confidential. Someone who sees both can often pair them by time and amount, so never claim that payments are hidden ([NEAR's own warning](https://docs.near-intents.org/llms-full.txt), "confidentiality covers the swap, not the deposit and payout").
 - **Losing both keys loses the money.** So does deleting a wallet that still holds something.
 - **NEAR refuses connections from some countries** before the page loads: Cuba, Iran, North Korea, Syria and parts of Ukraine. A longer list applies to the whole service ([Restricted Jurisdictions](https://docs.near-intents.org/security-compliance/restricted-jurisdictions)).
+
+- **A code scanned while the phone's page is open only changes what's after the `#`,** and the page doesn't load again. It has to listen for that.
+- **Notes between a computer and a phone live in Vercel's Runtime Cache,** which each region keeps to itself. The app runs in one region; running it in more would lose notes.
+- **A plain wall shows every step of 8-bit colour.** The pictures in `public/inside` and `public/coin` are 10-bit AVIF.
 
 ## Still to test
 
@@ -119,4 +126,5 @@ Names and purposes only.
 |---|---|---|
 | `NEAR_INTENTS_AGENT_API_KEY` | NEAR partner key. Server only | [Partner portal](https://partners.near-intents.org/) |
 | `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | The live test makes them |
+| `OWN_WALLETS` | `open` lets people set up their own wallet. Anything else keeps it closed (D-021) | Us |
 | `NEAR_INTENTS_AGENT_API_URL` | Optional. NEAR's API address, if it ever changes | Defaults to `https://api.agentsonintents.com` |
