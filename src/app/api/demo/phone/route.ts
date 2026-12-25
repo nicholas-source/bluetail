@@ -1,4 +1,4 @@
-import { demoWallet } from "@/lib/demo";
+import { openWallet } from "@/lib/demo";
 import { paymentUrl } from "@/lib/near";
 
 /**
@@ -7,7 +7,7 @@ import { paymentUrl } from "@/lib/near";
  */
 export async function GET(request: Request) {
   void request.headers; // read at request time, never at build time
-  const demo = demoWallet();
+  const demo = await openWallet();
   if (!demo) return Response.json({ error: "not_open" }, { status: 404 });
   return Response.json({ ...demo, payTo: paymentUrl(demo.walletId), now: Date.now() }, { headers: { "Cache-Control": "no-store" } });
 }

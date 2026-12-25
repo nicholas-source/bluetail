@@ -3,7 +3,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Room } from "@/components/room";
-import { demoWallet } from "@/lib/demo";
+import { demoWallets, openWallet } from "@/lib/demo";
 import { ROOM, gold } from "@/lib/gold";
 import { near } from "@/lib/near";
 import site from "@/lib/site.json";
@@ -12,10 +12,12 @@ import { Refused, Took } from "./took";
 
 export const metadata: Metadata = { title: `At home · ${site.name}`, robots: { index: false } };
 
-async function atHome(walletId: string): Promise<{ units: string; readAt: string }> {
+async function atHome(): Promise<{ units: string; readAt: string } | null> {
   "use cache";
   cacheLife("minutes");
-  const { balances } = await near().getBalances(walletId, { asset: USDT });
+  const demo = await openWallet();
+  if (!demo) return null;
+  const { balances } = await near().getBalances(demo.walletId, { asset: USDT });
   return { units: balances[0]?.balance_raw ?? "0", readAt: new Date().toISOString() };
 }
 
@@ -24,8 +26,8 @@ async function atHome(walletId: string): Promise<{ units: string; readAt: string
  * show (D-013). It is a separate page: no phone screen loads it, and it can't change anything.
  */
 export default async function HomeView() {
-  const demo = demoWallet();
-  const read = demo && (await atHome(demo.walletId).catch(() => null));
+  const open = demoWallets().length > 0;
+  const read = open ? await atHome().catch(() => null) : null;
   const money = read && gold(BigInt(read.units));
   const total = read && new Intl.NumberFormat("en-US", { minimumFractionDigits: 2 }).format(showUsdt(BigInt(read.units)) as `${number}`);
 
@@ -53,7 +55,7 @@ export default async function HomeView() {
             </>
           ) : (
             <p className="text-lede">
-              {demo ? "NEAR isn’t answering, so we can’t read what’s at home right now. Reload in a minute." : "There’s no wallet here yet."}
+              {open ? "NEAR isn’t answering, so we can’t read what’s at home right now. Reload in a minute." : "There’s no wallet here yet."}
             </p>
           )}
         </div>

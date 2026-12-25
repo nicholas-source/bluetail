@@ -85,6 +85,41 @@ describe("left today", () => {
   });
 
   it("answers with these fields and nothing else, so a balance can't slip in", () => {
-    expect(Object.keys(today(policy, [payment()], NOW)).sort()).toEqual(["each", "left", "limit", "moreAt", "readAt"]);
+    expect(Object.keys(today(policy, [payment()], NOW)).sort()).toEqual(["each", "hour", "left", "limit", "moreAt", "readAt"]);
+  });
+});
+
+describe("a wallet that also has a limit for the hour", () => {
+  const hourly = limitPolicy({ daily: usd("0.50"), hourly: usd("0.10"), each: usd("0.10") });
+  const inMinutes = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
+
+  it("isn't full when nothing left in the last hour, and today's limit still counts the rest", () => {
+    expect(today(hourly, [payment({ started: 1.1 })], NOW)).toMatchObject({ left: "0.40", moreAt: null, hour: { limit: "0.10", full: false, moreAt: null } });
+  });
+
+  it("is full for an hour after a payment ends, and says until when", () => {
+    expect(today(hourly, [payment({ started: 0.5, ended: 0.25 })], NOW)).toMatchObject({ left: "0.40", moreAt: null, hour: { full: true, moreAt: inMinutes(45) } });
+  });
+
+  it("is full while a payment is on its way, with no time to give", () => {
+    expect(today(hourly, [payment({ status: "PROCESSING", started: 3 })], NOW)).toMatchObject({ left: "0.40", hour: { full: true, moreAt: null } });
+  });
+
+  it("waits until a whole payment fits, not just part of one", () => {
+    const wide = limitPolicy({ daily: usd("1"), hourly: usd("0.25"), each: usd("0.10") });
+    const sent = [payment({ started: 0.75 }), payment({ started: 0.5 })];
+    expect(today(wide, sent, NOW)).toMatchObject({ hour: { full: true, moreAt: inMinutes(15) } });
+    expect(today(wide, sent.slice(1), NOW)).toMatchObject({ hour: { full: false } });
+  });
+
+  it("doesn't promise more of the day before the hour allows it", () => {
+    const sent = [24.9, 5, 4, 3, 2].map((started) => payment({ started, ended: Math.min(started, 23.9) }));
+    // The day frees up in 6 minutes, but the last payment holds the hour for 30.
+    expect(today(hourly, [...sent.slice(0, 4), payment({ started: 0.5 })], NOW)).toMatchObject({ left: "0.00", moreAt: inMinutes(30) });
+    expect(today(hourly, sent, NOW)).toMatchObject({ left: "0.00", moreAt: inMinutes(6) });
+  });
+
+  it("says nothing about an hour when there's no limit for one", () => {
+    expect(today(policy, [payment({ started: 0.1 })], NOW).hour).toBeNull();
   });
 });

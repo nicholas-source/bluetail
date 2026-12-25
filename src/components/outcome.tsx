@@ -7,8 +7,8 @@ export type Outcome = { shape: CoinShape; word: string; text: string };
 /** Who is reading: a visitor robbing the public phone, an owner using theirs, or an owner sending from home. */
 export type Reader = "visitor" | "owner" | "home";
 
-/** What the panel says about a payment. Only ever what NEAR has confirmed, and only one reason for a refusal (D-006). */
-export function outcome(state: TakeState, reader: Reader = "visitor"): Outcome | null {
+/** What the panel says about a payment. Only ever what NEAR has confirmed, and only one reason for a refusal (D-006). `hour`: it's the public wallet's hour that's used up, not its day. */
+export function outcome(state: TakeState, reader: Reader = "visitor", hour = false): Outcome | null {
   const sum = `$${state.amount}`;
   // A payment from home isn't about today's limit.
   const counts = reader === "home" ? "" : " It still counts today.";
@@ -22,7 +22,7 @@ export function outcome(state: TakeState, reader: Reader = "visitor"): Outcome |
     case "arrived":
       return { shape: "arrived", word: "Arrived", text: landed(state, reader) };
     case "refused":
-      return { shape: "refused", word: "Refused", text: reader === "home" ? `NEAR wouldn’t send ${sum} from here. Nothing moved.` : `NEAR won’t let this phone send ${sum} today. Nothing moved.` };
+      return { shape: "refused", word: "Refused", text: reader === "home" ? `NEAR wouldn’t send ${sum} from here. Nothing moved.` : `NEAR won’t let this phone send ${sum} ${hour ? "again this hour" : "today"}. Nothing moved.` };
     case "failed": {
       const text = {
         back: reader === "home" ? `The ${sum} came back to the wallet.` : `The ${sum} came back to the wallet, but it still counts today.`,

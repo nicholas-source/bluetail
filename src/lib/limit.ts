@@ -3,17 +3,19 @@ import { BNB_CHAIN, USDT } from "./usdt.ts";
 
 /**
  * The rules the home key signs: the phone may send USDT, up to `daily` in any 24 hours and `each`
- * at a time. NEAR enforces them, not us. Its name for this is a policy:
+ * at a time. NEAR enforces them, not us. Only the public wallet has `hourly` too, so that one visitor
+ * can't use up everybody's day (D-024). NEAR's name for this is a policy:
  * https://docs.near-intents.org/integration/agent-api/policies-and-limits
  */
-export function limitPolicy({ daily, each }: { daily: bigint; each: bigint }): Policy {
+export function limitPolicy({ daily, hourly, each }: { daily: bigint; hourly?: bigint; each: bigint }): Policy {
   if (each <= 0n || each > daily) throw new RangeError("One payment must be more than zero and no more than the day's limit.");
+  if (hourly !== undefined && (hourly < each || hourly > daily)) throw new RangeError("An hour must let out at least one payment, and no more than the day.");
   return {
     frozen: false,
     // Sending is the only way out. A swap or a transfer would be a second one.
     actions: ["withdraw"],
     assets: [USDT],
-    limits: { daily: { [USDT]: String(daily) }, per_transaction: { [USDT]: String(each) } },
+    limits: { ...(hourly !== undefined && { hourly: { [USDT]: String(hourly) } }), daily: { [USDT]: String(daily) }, per_transaction: { [USDT]: String(each) } },
     destinations: { mode: "any", list: [] },
     confidential: true,
     owner_approval: false,

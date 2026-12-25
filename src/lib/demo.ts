@@ -1,18 +1,69 @@
+import { TOO_MUCH } from "./amounts.ts";
+import { near } from "./near.ts";
 import type { PublicJwk } from "./phone-key.ts";
+import { USDT, parseUsdt } from "./usdt.ts";
 
-// The wallet anyone may try to rob. Its phone key is public on purpose (D-007): the visitor's own
-// browser signs with it, so a refusal is NEAR's and not ours. Its home key isn't here, or on any server.
+// The wallets anyone may try to rob: one, and a spare that takes over if the first can't be robbed
+// honestly (D-024). Their phone keys are public on purpose (D-007): the visitor's own browser signs
+// with them, so a refusal is NEAR's and not ours. Their home keys aren't here, or on any server.
 
 export type DemoWallet = { walletId: string; grantId: string; phoneKey: PublicJwk & { d: string }; recipient: string };
+type Env = Record<string, string | undefined>;
 
-/** Null until the wallet exists. The page then says it isn't open. */
-export function demoWallet(env: Record<string, string | undefined> = process.env): DemoWallet | null {
-  const { DEMO_WALLET_ID, DEMO_GRANT_ID, DEMO_PHONE_KEY, DEMO_RECIPIENT } = env;
-  if (!DEMO_WALLET_ID && !DEMO_GRANT_ID && !DEMO_PHONE_KEY && !DEMO_RECIPIENT) return null;
-  if (!DEMO_WALLET_ID || !DEMO_GRANT_ID || !DEMO_PHONE_KEY || !DEMO_RECIPIENT) {
-    throw new Error("The demo wallet is only half set up. See .env.example.");
+function wallet(walletId?: string, grantId?: string, phoneKey?: string, recipient?: string): DemoWallet {
+  if (!walletId || !grantId || !phoneKey || !recipient) throw new Error("A demo wallet is only half set up. See .env.example.");
+  const { x, y, d } = JSON.parse(phoneKey);
+  if (!x || !y || !d) throw new Error("A demo wallet's phone key isn't a phone key.");
+  return { walletId, grantId, phoneKey: { kty: "EC", crv: "P-256", x, y, d }, recipient };
+}
+
+/** Empty until the first wallet exists. The page then says it isn't open. */
+export function demoWallets(env: Env = process.env): DemoWallet[] {
+  const { DEMO_WALLET_ID, DEMO_GRANT_ID, DEMO_PHONE_KEY, DEMO_RECIPIENT, DEMO_SPARE_WALLET_ID, DEMO_SPARE_GRANT_ID, DEMO_SPARE_PHONE_KEY } = env;
+  const hasSpare = Boolean(DEMO_SPARE_WALLET_ID || DEMO_SPARE_GRANT_ID || DEMO_SPARE_PHONE_KEY);
+  if (!DEMO_WALLET_ID && !DEMO_GRANT_ID && !DEMO_PHONE_KEY && !DEMO_RECIPIENT && !hasSpare) return [];
+  const first = wallet(DEMO_WALLET_ID, DEMO_GRANT_ID, DEMO_PHONE_KEY, DEMO_RECIPIENT);
+  if (!hasSpare) return [first];
+  const spare = wallet(DEMO_SPARE_WALLET_ID, DEMO_SPARE_GRANT_ID, DEMO_SPARE_PHONE_KEY, DEMO_RECIPIENT);
+  if (spare.walletId === first.walletId) throw new Error("The spare demo wallet is the same as the first.");
+  return [first, spare];
+}
+
+/** With less than this at home, a refusal could just mean there wasn't enough money (D-017). */
+const ENOUGH = parseUsdt(TOO_MUCH.at(-1)!)!;
+const KEEP = 60_000;
+
+/** Can it be robbed, and does a refusal show the limit? A used-up limit is fine: that's the claim at work. Null when NEAR won't say. */
+async function fit({ walletId, grantId }: DemoWallet): Promise<boolean | null> {
+  try {
+    const [{ balances }, grants, rules] = await Promise.all([near().getBalances(walletId, { asset: USDT }), near().listGrants(walletId), near().getPolicy(walletId)]);
+    const phone = grants.find(({ grant_id }) => grant_id === grantId);
+    return (
+      BigInt(balances[0]?.balance_raw ?? 0) >= ENOUGH &&
+      Boolean(phone && !phone.revoked_at && Date.parse(phone.expires_at) > Date.now()) &&
+      rules.status === "APPLIED" &&
+      rules.provider_policy_synced &&
+      !rules.policy?.frozen
+    );
+  } catch {
+    return null;
   }
-  const { x, y, d } = JSON.parse(DEMO_PHONE_KEY);
-  if (!x || !y || !d) throw new Error("DEMO_PHONE_KEY isn't a phone key.");
-  return { walletId: DEMO_WALLET_ID, grantId: DEMO_GRANT_ID, phoneKey: { kty: "EC", crv: "P-256", x, y, d }, recipient: DEMO_RECIPIENT };
+}
+
+let chosen: { until: number; wallet: Promise<DemoWallet> } | null = null;
+
+/** The wallet to show now, looked at once a minute at most. The first, unless NEAR says that one's unfit and the spare isn't. */
+export async function openWallet(): Promise<DemoWallet | null> {
+  const [first, spare] = demoWallets();
+  if (!first || !spare) return first ?? null;
+  if (!chosen || chosen.until <= Date.now()) {
+    const choose = async () => {
+      if ((await fit(first)) !== false || !(await fit(spare))) return first;
+      // For our own log: never why, because that could name the balance.
+      console.warn("The first demo wallet needs looking at. The spare is open.");
+      return spare;
+    };
+    chosen = { until: Date.now() + KEEP, wallet: choose() };
+  }
+  return chosen.wallet;
 }

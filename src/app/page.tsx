@@ -1,23 +1,24 @@
 import { cacheLife } from "next/cache";
 import { Doorway } from "@/components/doorway";
 import { RobThisPhone } from "@/components/rob-this-phone";
-import { demoWallet } from "@/lib/demo";
+import { demoWallets, openWallet } from "@/lib/demo";
 import site from "@/lib/site.json";
 import { readToday, type Today } from "@/lib/today";
 
 // The last read is part of the page's own HTML, about a minute old at most. The browser then reads again.
-async function lastRead(walletId: string): Promise<Today> {
+async function lastRead(): Promise<Today | null> {
   "use cache";
   cacheLife("minutes");
-  return readToday(walletId);
+  const demo = await openWallet();
+  return demo && readToday(demo.walletId);
 }
 
 const [what, how] = site.what.split(", ");
 
 /** The public page. It never receives the balance: see src/app/api/no-balance.test.ts. */
 export default async function RobPage() {
-  const demo = demoWallet();
-  const today = demo && (await lastRead(demo.walletId).catch(() => null));
+  const open = demoWallets().length > 0;
+  const today = open ? await lastRead().catch(() => null) : null;
 
   return (
     <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
@@ -31,7 +32,7 @@ export default async function RobPage() {
       </header>
       <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
         <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</h1>
-        {demo ? <RobThisPhone initial={today} /> : <NotOpen />}
+        {open ? <RobThisPhone initial={today} /> : <NotOpen />}
       </div>
     </main>
   );

@@ -170,3 +170,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** D-009: every large payment would mean pairing the phone again. A second wallet for savings: rejected there, for the trail it leaves.
 **Consequences:** The home key signs three times for a large payment. The phone is paused until the limit is back, and what left from home counts towards its day. NEAR takes one change of rules every few minutes, so the last signature may have to wait. While it's paused, the phone is told only that, never the amount. If the owner walks away half way, money can go only to the address they chose.
 **Evidence:** `src/lib/changes.test.ts`, `src/app/api/no-balance.test.ts`, [the real service](evidence/2026-12-25-from-home.md)
+
+## D-024 · The public wallet has a limit for the hour, and a spare · 2026-12-25 · accepted
+
+**Context:** Judges visit at different times and nobody is watching. With only a day's limit, the first visitor could use it all up in a minute. And once the wallet holds less than $0.30, a refusal no longer proves that the limit did it (D-017).
+**Decision:** The rules for the public wallet also cap each hour, and NEAR enforces that with the rest. The page says when it's the hour that's used up, and when the next payment can go. A second wallet can stand by: our server opens it only when NEAR says the first holds under $0.30, is locked, has lost its phone or has no rules in force. A used-up limit never brings in the spare, because that's the claim at work. If NEAR doesn't answer, the first stays open. Owners' own wallets have a day's limit only.
+**Alternatives:** Counting visitors on our server. Rejected: the refusal would then be ours, not NEAR's. Swapping wallets by hand: someone would have to notice first.
+**Consequences:** In front of `/api/`, Vercel also stops one address after 120 requests a minute. Following one payment takes about 30, and a computer and a phone being paired over the same Wi-Fi share one address, so a lower number would stop real people.
+**Evidence:** `src/lib/demo.test.ts`, `src/lib/today.test.ts`

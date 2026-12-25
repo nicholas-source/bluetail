@@ -46,6 +46,10 @@ describe("what the panel says", () => {
     expect(say({ at: "refused", amount: "50" })).toBe("Refused. NEAR won’t let this phone send $50 today. Nothing moved.");
   });
 
+  it("doesn't blame today when it's the hour that's used up", () => {
+    expect(outcome({ at: "refused", amount: "0.10" }, "visitor", true)!.text).toBe("NEAR won’t let this phone send $0.10 again this hour. Nothing moved.");
+  });
+
   it("never says a payment is there before it is", () => {
     for (const at of ["sent", "checking"] as const) expect(say({ at, amount: "0.10" })).not.toMatch(/arrived|landed/i);
     expect(outcome({ at: "asking", amount: "0.10" })).toBeNull();

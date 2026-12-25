@@ -17,16 +17,20 @@ export type Today = {
   each: string;
   /** When some of the limit comes back. Only given once it's used up. */
   moreAt: string | null;
+  /** Only the public wallet has a limit for the hour too. Full: the next payment has to wait, until then if NEAR's record says when. */
+  hour: { limit: string; full: boolean; moreAt: string | null } | null;
   readAt: string;
 };
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const FINISHED = ["SUCCESS", "REFUNDED", "FAILED"];
 
-function counted(history: StatusResponse[], now: number) {
+/** The payments that count now, and when each stops counting. */
+function counted(history: StatusResponse[], now: number, period: number) {
   return history.flatMap((item) => {
     if (item.type !== "withdraw" || neverRan(item) || item.details.request?.asset !== USDT) return [];
-    const ends = FINISHED.includes(item.status) ? Date.parse(item.updated_at) + DAY : Infinity;
+    const ends = FINISHED.includes(item.status) ? Date.parse(item.updated_at) + period : Infinity;
     if (ends <= now) return [];
     const amount = item.details.request.amount ?? item.details.amount_in;
     if (!amount) throw new Error("NEAR listed a payment without an amount.");
@@ -35,22 +39,37 @@ function counted(history: StatusResponse[], now: number) {
 }
 
 export const spentToday = (history: StatusResponse[], now: number): bigint =>
-  counted(history, now).reduce((sum, { amount }) => sum + amount, 0n);
+  total(counted(history, now, DAY));
+
+const total = (payments: { amount: bigint }[]) => payments.reduce((sum, { amount }) => sum + amount, 0n);
+
+/** The first moment what still counts is no more than `most`, or Infinity while NEAR hasn't said how a payment ended. */
+function downTo(most: bigint, payments: { amount: bigint; ends: number }[]): number {
+  let still = total(payments);
+  return payments.toSorted((a, b) => a.ends - b.ends).find(({ amount }) => (still -= amount) <= most)?.ends ?? Infinity;
+}
+
+const when = (time: number) => (Number.isFinite(time) ? new Date(time).toISOString() : null);
 
 export function today(policy: Policy, history: StatusResponse[], now: number): Today {
   const daily = policy.limits.daily?.[USDT];
   const each = policy.limits.per_transaction?.[USDT];
   if (!daily || !each) throw new Error("This wallet has no daily limit in USDT.");
-  const payments = counted(history, now);
-  const spent = payments.reduce((sum, { amount }) => sum + amount, 0n);
+  const hourly = policy.limits.hourly?.[USDT];
+  const payments = counted(history, now, DAY);
+  const spent = total(payments);
   const left = !policy.frozen && BigInt(daily) > spent ? BigInt(daily) - spent : 0n;
-  let still = spent;
-  const next = payments.toSorted((a, b) => a.ends - b.ends).find(({ amount }) => (still -= amount) < BigInt(daily))?.ends ?? Infinity;
+  const lately = hourly ? counted(history, now, HOUR) : [];
+  // A whole payment has to fit in what's left of the hour.
+  const room = BigInt(hourly ?? 0) - BigInt(each);
+  const full = Boolean(hourly) && total(lately) > room;
+  const hourEnds = full ? downTo(room, lately) : 0;
   return {
     left: showUsdt(left),
     limit: showUsdt(BigInt(daily)),
     each: showUsdt(BigInt(each)),
-    moreAt: left < BigInt(each) && Number.isFinite(next) ? new Date(next).toISOString() : null,
+    moreAt: left < BigInt(each) ? when(Math.max(downTo(BigInt(daily) - 1n, payments), hourEnds)) : null,
+    hour: hourly ? { limit: showUsdt(BigInt(hourly)), full, moreAt: full ? when(hourEnds) : null } : null,
     readAt: new Date(now).toISOString(),
   };
 }

@@ -235,7 +235,13 @@ function LeftToday({ today, stale }: { today: Today | null; stale: boolean }) {
           {today ? (
             <>
               of a <span className="tabular-nums">${today.limit}</span> limit
-              {stale ? <At word="read" iso={today.readAt} /> : today.moreAt && <At word="more" iso={today.moreAt} />}
+              {stale ? (
+                <At word="read" iso={today.readAt} />
+              ) : today.moreAt ? (
+                <At word="more" iso={today.moreAt} />
+              ) : (
+                today.hour?.moreAt && <At word="next" iso={today.hour.moreAt} />
+              )}
             </>
           ) : (
             "Can’t be read right now"
@@ -251,17 +257,22 @@ function LeftToday({ today, stale }: { today: Today | null; stale: boolean }) {
 function At({ word, iso }: { word: string; iso: string }) {
   return (
     <>
-      , {word} at{" "}
-      <time dateTime={iso} suppressHydrationWarning>
-        {new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-      </time>
+      ,{" "}
+      <span className="whitespace-nowrap">
+        {word} at{" "}
+        <time dateTime={iso} suppressHydrationWarning>
+          {new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+        </time>
+      </span>
     </>
   );
 }
 
 /** One place for what the panel has to say: about the payment if there is one, or else about the phone. */
 function Answer({ state, today, stale }: { state: TakeState | null; today: Today | null; stale: boolean }) {
-  const result = state && outcome(state);
+  // The day has money left, but the shared wallet's hour doesn't.
+  const hour = today?.hour?.full && coinsFor(today.left) > 0 ? today.hour : null;
+  const result = state && outcome(state, "visitor", hour !== null && !TOO_MUCH.includes(state.amount));
   if (result)
     return (
       <div className="flex gap-3">
@@ -282,6 +293,12 @@ function Answer({ state, today, stale }: { state: TakeState | null; today: Today
     return (
       <p className="text-pretty">
         <strong className="font-bold">Today’s limit is used up.</strong> Try anyway: NEAR will refuse.
+      </p>
+    );
+  if (hour)
+    return (
+      <p className="text-pretty">
+        <strong className="font-bold">This hour’s ${hour.limit} is taken.</strong> This wallet is shared, so it has a limit for the hour too. Try anyway: NEAR will refuse.
       </p>
     );
   return (

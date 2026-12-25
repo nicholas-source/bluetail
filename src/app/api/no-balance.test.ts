@@ -40,6 +40,8 @@ const homeControls = { changeLimit, openForPayment, signed, letIn: phone.POST, c
 
 let answers: Record<string, () => Response>;
 beforeEach(() => {
+  // Some answers carry our clock. At a time of its own choosing it could spell out the balance by chance.
+  vi.useFakeTimers({ now: Date.parse("2027-01-05T12:00:00Z"), toFake: ["Date"] });
   vi.stubEnv("NEAR_INTENTS_AGENT_API_KEY", "partner-key");
   vi.stubEnv("DEMO_WALLET_ID", WALLET);
   vi.stubEnv("DEMO_GRANT_ID", "grant_1");
@@ -59,6 +61,7 @@ beforeEach(() => {
   }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -81,6 +84,22 @@ describe("nothing a phone or the public page receives shows the balance", () => 
     const response = await readDemo(request());
     expect(response.status).toBe(503);
     expect(await response.text()).toBe('{"error":"unreadable"}');
+  });
+
+  it("the spare wallet, open because the first holds too little", async () => {
+    const SPARE = "d".repeat(64);
+    vi.stubEnv("DEMO_SPARE_WALLET_ID", SPARE);
+    vi.stubEnv("DEMO_SPARE_GRANT_ID", "grant_2");
+    vi.stubEnv("DEMO_SPARE_PHONE_KEY", '{"x":"x","y":"y","d":"d"}');
+    const units = ["290000000000000000", BALANCE];
+    answers.balances = () => Response.json({ balances: [{ asset_id: USDT, balance_raw: units.shift() }] });
+    answers.grants = () => Response.json({ data: ["grant_1", "grant_2"].map((grant_id) => ({ grant_id, revoked_at: null, expires_at: "2099-01-01T00:00:00Z", note: BALANCE })) });
+    const [left, picked] = await Promise.all([readDemo(request()), pickUpPhone(request())]);
+    const text = (await left.text()) + (await picked.text());
+    expect(text).toContain(SPARE);
+    expect(text).not.toMatch(TELLS);
+    expect(text).not.toMatch(/0\.29|29000/);
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(TELLS);
   });
 
   it("the phone itself", async () => expect(await (await pickUpPhone(request())).text()).not.toMatch(TELLS));

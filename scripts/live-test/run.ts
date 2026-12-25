@@ -5,6 +5,8 @@
 //   pnpm live-test check                    is the service up, and is the partner key good?
 //   pnpm live-test create                   what would the home key be signing? (signs nothing)
 //   pnpm live-test create --accept-terms    sign it: makes the wallet and lets the phone pay
+//     --daily 0.50 --hourly 0.10            other limits, for a wallet that will be public (D-024)
+//   pnpm live-test demo                     write down the values the site needs to open this wallet to everyone
 //   pnpm live-test fund                     where to send USDT, and has it arrived?
 //   pnpm live-test pay 0.10 0x…             one payment, signed by the phone
 //   pnpm live-test rob 0x…                  ask for too much, then take everything the limit allows
@@ -12,6 +14,8 @@
 //   pnpm live-test look                     what can a stranger find out?
 //   pnpm live-test receipts                 check each receipt against NEAR's public log
 //   pnpm live-test cancel-phone 0x…         end the phone's permission, then try to pay
+//
+// Put LIVE_TEST_DIR=internal/… in front to keep another wallet in a folder of its own.
 //
 // What home does after set-up, through the app's own src/lib/changes.ts:
 //   pnpm live-test home-limit 0.22          sign another limit
@@ -42,6 +46,7 @@ import { near, passOn, paymentUrl, whyNot } from "../../src/lib/near.ts";
 import { createPhoneKey, signRequest, type PhoneKey } from "../../src/lib/phone-key.ts";
 import type { PhoneAnswer } from "../../src/lib/refusal.ts";
 import site from "../../src/lib/site.json" with { type: "json" };
+import { readToday } from "../../src/lib/today.ts";
 import { BNB_CHAIN, USDT, parseUsdt, showUsdt } from "../../src/lib/usdt.ts";
 import { createHomeKey, signWithHomeKey, type HomeKey } from "./home-key.ts";
 
@@ -132,7 +137,19 @@ async function check() {
   say(`The partner key works: ${quota.limits.daily_agents} wallets a day, ${quota.limits.requests_per_minute} requests a minute.`);
 }
 
-async function create(acceptTerms: boolean) {
+/** The limits asked for on the command line, or this test's small ones. */
+function limitsAsked(args: string[]) {
+  const asked = (name: string) => {
+    const at = args.indexOf(`--${name}`);
+    if (at < 0) return undefined;
+    const units = parseUsdt(args[at + 1] ?? "");
+    if (!units) throw new Error(`Say how much: --${name} 0.10`);
+    return units;
+  };
+  return { daily: asked("daily") ?? parseUsdt(DAILY)!, hourly: asked("hourly"), each: parseUsdt(EACH)! };
+}
+
+async function create(acceptTerms: boolean, limits: Parameters<typeof limitPolicy>[0]) {
   if (state.wallet?.grantId) return say(`There's already a wallet: ${state.wallet.id}`);
   if (!state.wallet) {
     const home = (state.home ??= createHomeKey("https://live-test.example"));
@@ -147,7 +164,7 @@ async function create(acceptTerms: boolean) {
       type: "agent_create",
       name: "Live test",
       owner: { type: "passkey", credential_id: home.credentialId, public_key: home.publicKey, rp_id: home.rpId, origin: home.origin },
-      policy: limitPolicy({ daily: parseUsdt(DAILY)!, each: parseUsdt(EACH)! }),
+      policy: limitPolicy(limits),
       grant,
     });
     verifyAgentCreateIntent(generated, { grant });
@@ -173,6 +190,16 @@ async function create(acceptTerms: boolean) {
   Object.assign(state.wallet, { grantId: status.details.grant?.grant_id, account: agent.wallet?.near_account_id });
   save();
   say(`Wallet ${state.wallet.id}`, `The limit is ${policy.status}, enforced by the wallet provider: ${policy.provider_policy_synced}`);
+}
+
+/** This wallet's phone key is made to be public (D-007). Its home key stays in state.json and never goes to a server. */
+async function demo() {
+  const { id, grantId } = wallet();
+  await phoneKey();
+  const { x, y, d } = state.phone!;
+  const values = (name: string) => [`${name}_WALLET_ID=${id}`, `${name}_GRANT_ID=${grantId}`, `${name}_PHONE_KEY=${JSON.stringify({ x, y, d })}`].join("\n");
+  writeFileSync(`${FOLDER}/demo.env`, `# As the first wallet. DEMO_RECIPIENT is ours to choose.\n${values("DEMO")}\n\n# Or as the spare\n${values("DEMO_SPARE")}\n`, { mode: 0o600 });
+  say(`Written to ${FOLDER}/demo.env. Nothing was sent anywhere.`);
 }
 
 async function fund() {
@@ -252,7 +279,10 @@ async function rob(recipient: string) {
   }
   for (let taken = 0; taken <= 3; taken++) {
     const { outcome, code } = await pay(EACH, recipient);
-    if (outcome === "refused") return say(`The thief stops here with ${taken} × $${EACH}. The limit is $${DAILY}.`);
+    if (outcome === "refused") {
+      const { limit, left, hour } = await readToday(wallet().id);
+      return say(`The thief stops here with ${taken} × $${EACH}. The limit is $${limit} a day${hour ? ` and $${hour.limit} an hour` : ""}, with $${left} left today.`);
+    }
     if (outcome === "not_sent" && code === "wallet_busy") {
       taken--;
       await sleep(5_000);
@@ -472,7 +502,8 @@ async function homePhone() {
 const [command = "check", ...rest] = process.argv.slice(2);
 const commands: Record<string, () => Promise<unknown>> = {
   check,
-  create: () => create(rest.includes("--accept-terms")),
+  create: () => create(rest.includes("--accept-terms"), limitsAsked(rest)),
+  demo,
   fund,
   pay: () => pay(rest[0] ?? "", rest[1] ?? ""),
   rob: () => rob(rest[0] ?? ""),

@@ -141,7 +141,8 @@ Names and purposes only.
 | Variable | Purpose | Where it comes from |
 |---|---|---|
 | `NEAR_INTENTS_AGENT_API_KEY` | NEAR partner key. Server only | [Partner portal](https://partners.near-intents.org/) |
-| `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | The live test makes them |
+| `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | `pnpm live-test demo` writes them, except the address, which is ours to choose |
+| `DEMO_SPARE_WALLET_ID`, `DEMO_SPARE_GRANT_ID`, `DEMO_SPARE_PHONE_KEY` | Optional. A second public wallet that opens by itself when the first can't be robbed honestly (D-024). All three or none | `pnpm live-test demo`, run for the second wallet |
 | `OWN_WALLETS` | `open` lets people set up their own wallet. Anything else keeps it closed (D-021) | Us |
 | `NEAR_INTENTS_AGENT_API_URL` | Optional. NEAR's API address, if it ever changes | Defaults to `https://api.agentsonintents.com` |
 | `BNB_CHAIN_URL` | Optional. Where BNB Chain is read from | Defaults to `https://bsc-dataseed.bnbchain.org` |
