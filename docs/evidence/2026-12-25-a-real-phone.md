@@ -10,7 +10,7 @@ The first wallet made through the live site, on NEAR's real service, with real U
 | 20:58:44 | The iPhone sent $0.20 | |
 | 20:59:11 | [Paid](https://bscscan.com/tx/0xddac197f0eace49e0a2d19caf0a4b980da758f740fc3a732964f586fd628fb40), 27 seconds. $0.18999 arrived | `SUCCESS` |
 
-Afterwards the iPhone showed "Left today $0.30 of $0.50" and "Arrived. About $0.19 of USDT landed at that address, after a $0.01 fee." The wallet held $0.81.
+Afterwards the iPhone showed "Left today $0.30 of $0.50" and "Arrived. About $0.19 of USDT landed at that address, after a $0.01 fee." The wallet held $0.81. The owner then locked home on the Mac and opened it again with the same home key; that is their report, and we kept no record of it.
 
 The transaction comes from the same bridge contract as [our earlier payments](2026-12-25-the-limit-held.md). It names neither the wallet nor the address its money came in through.
 

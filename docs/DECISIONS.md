@@ -154,3 +154,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Context:** Set-up lets anyone put real money into a beta that nobody has audited. Changing the limit, cancelling a phone and moving savings out aren't built yet.
 **Decision:** `/setup`, signing in at home and the pairing notes work only while `OWN_WALLETS=open`. The live site doesn't set it.
 **Consequences:** A visitor to `/setup` is told it isn't open yet.
+
+## D-022 · BNB Chain says whether an address was used · 2026-12-25 · accepted
+
+**Context:** Each address NEAR gives takes one payment. In the first real test, NEAR's history went on calling a paid address unpaid for minutes, so home could have offered it again.
+**Decision:** Before an address is offered again, our server asks BNB Chain whether it holds USDT or has ever sent anything on. If it has, or if the chain doesn't answer, the wallet gets a new address.
+**Alternatives:** A new address every time: NEAR allows 100 a day, and a page left open could use them up. Waiting for NEAR's history: that's the gap this closes.
+**Consequences:** One more service to reach. When it's down, addresses are used up faster and nothing else changes.
+**Evidence:** `src/lib/receive.test.ts`

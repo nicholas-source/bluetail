@@ -43,3 +43,5 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 | E-017 | 2026-12-25 | Notes between the computer and the phone can't be read or swapped without the code's secret, and both screens get the same check number | `pnpm test` (see `src/lib/pair.test.ts`) | `bc82815` |
 | E-018 | 2026-12-25 | Home opens only for a key NEAR has on record as the wallet's owner, never for a wallet's ID | `pnpm test` (see `src/lib/home.test.ts`, `src/lib/home-proof.test.ts`) | `bc82815` |
 | E-019 | 2026-12-25 | Through the live site, a Mac's home key made a wallet on NEAR's real service, an iPhone's own key paid $0.20 from it in 27 seconds, and "left today" went from $0.50 to $0.30 | [Capture](evidence/2026-12-25-a-real-phone.md) | `9ebe277` |
+| E-020 | 2026-12-25 | A payment is sent once when Send is pressed again, when another tab is open, and after a reload | `pnpm test` (see `src/lib/take.test.ts`) | `0ab8293` |
+| E-021 | 2026-12-25 | An address that BNB Chain shows was already paid is never offered again, even while NEAR's history calls it unpaid | `pnpm test` (see `src/lib/receive.test.ts`) | `0ab8293` |
