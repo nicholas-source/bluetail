@@ -101,7 +101,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). `check`, `create`, `forge` and refused payments have run on the real service (2026-12-25); the rest only against a stand-in.
 
-1. Does a payout from the confidential balance reach a new BNB Chain address, how long does it take, and what does it cost?
+1. Does a payout from the confidential balance reach a new BNB Chain address, how long does it take, and what does it cost? A preview on 2026-12-25 said about 13 seconds and a fee of about $0.01, so $0.10 arrives as about $0.09. No real payment yet. The preview refused the burn address ending in `dEaD` as `invalid_address`, so test with an ordinary one.
 2. Is a request over the daily limit refused, and what exactly comes back? Over the limit for one payment: yes, `403 policy_transaction_limit_exceeded`, even from an empty wallet. Over the day: not tested.
 3. What does BscScan show for the payout? Does anything lead back to the wallet?
 4. Does a deposit's public status name the wallet it was credited to? If so, can someone add up the deposits?
