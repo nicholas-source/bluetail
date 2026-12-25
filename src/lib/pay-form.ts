@@ -18,13 +18,13 @@ export function checkedAmount(typed: string): string | null {
   return match && parseUsdt(match[0]) ? `${match[1]}.${(match[2] ?? "").padEnd(2, "0")}` : null;
 }
 
-export function problemsIn({ amount, address }: Typed, left: string | null): Problems {
+export function problemsIn({ amount, address }: Typed, left: string | null, from: "phone" | "home" = "phone"): Problems {
   const problems: Problems = {};
   const sum = checkedAmount(amount);
   if (!amount.trim()) problems.amount = "Type an amount, such as 2.50.";
   else if (/^\d*\.\d{3,}$/.test(plainAmount(amount))) problems.amount = "The smallest step is one cent.";
   else if (!sum) problems.amount = "That isn’t an amount. Type one such as 2.50.";
-  else if (left !== null && parseUsdt(sum)! > parseUsdt(left)!) problems.amount = `This phone has $${left} left today.`;
+  else if (left !== null && parseUsdt(sum)! > parseUsdt(left)!) problems.amount = from === "home" ? `There’s $${left} at home.` : `This phone has $${left} left today.`;
   const wrong = address.trim() ? addressProblem(address.trim()) : null;
   if (!address.trim()) problems.address = "Paste the address you’re paying.";
   else if (wrong === "shape") problems.address = "That isn’t a whole BNB Chain address. It starts with 0x and has 42 characters.";

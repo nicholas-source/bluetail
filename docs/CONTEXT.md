@@ -89,6 +89,18 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 - A settled payment gets a receipt anyone can check without a key. It names no payer. NEAR keeps its terms for 90 days, so save each one we cite.
 
+### Changing things after set-up
+
+Read from NEAR's real answers on 2026-12-25, with requests nobody signed, unless it says otherwise.
+
+- New rules (`policy_update`) replace all the old ones and name the revision they were based on. A change of `limits` is written on NEAR's chain. A change of `destinations` alone isn't: it's signed as a message, and we never use that path.
+- What the home key signs for new rules commits to `sha256` of the sorted JSON `{domain: "near-intents-agent-api.policy.v1", tenantId, agentId, revision, policy}`, found as `agent_policy_hash` inside the request. The kit checks this for a new wallet only, so `src/lib/changes.ts` does it for changes.
+- NEAR's own summary of the rules doesn't mention amounts. Our screen has to.
+- Rules nobody signed don't block the next ones, though the docs suggest they might (`policy_reconciliation_required`).
+- The docs give two waits between changes: 10 minutes in one place and 5 in another. We read `cooldowns.policy_change_available_at` and never assume one.
+- `GET …/policy/history` returns every signed version in full, so the limit to put back needs no database of ours.
+- From the docs, not tried yet: ending a permission needs only the partner key, works at once, and can't call back a payment NEAR has let go. New payments get `policy_not_ready` while rules are being put in force.
+
 ## Traps
 
 - **A status question can hang.** NEAR's long poll once gave no answer for 65 seconds, though the payment had arrived. Drop it after 15 and ask again.

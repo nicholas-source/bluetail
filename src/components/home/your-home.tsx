@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { ROOM, gold } from "@/lib/gold";
 import type { Home } from "@/lib/home";
 import { HomeKeyError, askHomeKey } from "@/lib/home-key";
-import { Refusal, askQuestion, lockHome, openHome, readHome } from "@/lib/own-home";
+import { Refusal, askQuestion, homeDrawer, lockHome, openHome, readHome } from "@/lib/own-home";
 import site from "@/lib/site.json";
 import { showUsdt } from "@/lib/usdt";
 import { Room } from "../room";
 import { AddMoney } from "./add-money";
+import { CancelPhone, ChangeLimit, LetIn, NotYet, PutBack, View } from "./controls";
 import { Inside } from "./inside";
+import { clock, day, show } from "./parts";
+import { SendFromHome } from "./send-from-home";
 
 type State =
   | { at: "looking" }
@@ -19,9 +22,6 @@ type State =
   /** `stale` when the last read failed and this is the one before it. */
   | { at: "open"; home: Home; stale: boolean };
 
-const usd = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 const TROUBLE = {
   stopped: "Nothing was opened. The window was closed, or it ran out of time.",
@@ -50,6 +50,8 @@ export function YourHome() {
     };
   }, []);
 
+  const again = useCallback(() => void readHome().then((home) => setState({ at: "open", home, stale: false }), () => {}), []);
+
   async function open() {
     if (state.at === "asking") return;
     setState({ at: "asking" });
@@ -64,7 +66,7 @@ export function YourHome() {
 
   if (state.at === "open") {
     const lock = () => void lockHome().then(() => setState({ at: "locked" }));
-    return <Opened home={state.home} stale={state.stale} onLock={lock} />;
+    return <Opened home={state.home} stale={state.stale} onLock={lock} onChanged={again} />;
   }
   const busy = state.at !== "locked";
   return (
@@ -102,20 +104,40 @@ const Header = ({ onLock }: { onLock?: () => void }) => (
   </header>
 );
 
-function Opened({ home, stale, onLock }: { home: Home; stale: boolean; onLock: () => void }) {
-  const [adding, setAdding] = useState(false);
+type Showing = "main" | "send" | "add" | "limit" | "cancel" | "phone" | "back";
+
+function Opened({ home, stale, onLock, onChanged }: { home: Home; stale: boolean; onLock: () => void; onChanged: () => void }) {
+  // A payment that was on its way when the page was closed is the first thing to see.
+  const [showing, setShowing] = useState<Showing>(() => (homeDrawer.load() ? "send" : "main"));
+  const [said, setSaid] = useState<string | null>(null);
   const units = BigInt(home.units);
   const money = gold(units);
-  const total = usd.format(showUsdt(units) as `${number}`);
-  const { today, phoneUntil } = home;
+  const total = show(showUsdt(units));
+
+  const panel = useRef<HTMLElement>(null);
+  const go = (next: Showing) => {
+    setSaid(null);
+    setShowing(next);
+  };
+  const back = () => {
+    go("main");
+    panel.current?.focus();
+  };
+  const done = (what: string) => {
+    setSaid(what);
+    setShowing("main");
+    onChanged();
+    panel.current?.focus();
+  };
+
   return (
     <>
       <Header onLock={onLock} />
       <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
         <h1 className="relative z-10 mt-3 px-gutter font-display text-h2 font-bold beside:mt-0 beside:px-0">At home</h1>
         <div className="relative z-10 mt-2 px-gutter beside:px-0">
-          <p className="money total" style={{ "--characters": total.length + 1 } as React.CSSProperties}>
-            <span>${total}</span>
+          <p className="money total" style={{ "--characters": total.length } as React.CSSProperties}>
+            <span>{total}</span>
           </p>
           <p className="mt-3 max-w-note text-pretty">
             {stale ? "NEAR isn’t answering. This is from " : "Read from NEAR at "}
@@ -123,27 +145,98 @@ function Opened({ home, stale, onLock }: { home: Home; stale: boolean; onLock: (
           </p>
         </div>
         <Room money={money} />
-        <section className="panel-home">
-          <h2 className="font-display text-h2 font-bold">Your phone</h2>
-          <p className="mt-1 text-pretty">
-            {!phoneUntil
-              ? "No phone can send from here."
-              : today
-                ? `It can send $${usd.format(today.left as `${number}`)} more today, of $${usd.format(today.limit as `${number}`)}. Its permission ends on ${day(phoneUntil)}.`
-                : "NEAR isn’t saying what it can still send today."}
-          </p>
-          {adding ? (
-            <div className="mt-6">
-              <h2 className="mb-2 font-display text-h2 font-bold">Add money</h2>
+        <section ref={panel} tabIndex={-1} className="panel-home outline-none" aria-label="What you can do at home">
+          {showing === "main" && <Main home={home} said={said} onGo={go} />}
+          {showing === "send" && <SendFromHome home={home} onBack={back} onPaid={onChanged} />}
+          {showing === "add" && (
+            <View title="Add money" onBack={back}>
               <AddMoney units={home.units} />
-            </div>
-          ) : (
-            <button type="button" className="button-main mt-5" onClick={() => setAdding(true)}>
-              Add money
-            </button>
+            </View>
           )}
+          {showing === "limit" && <ChangeLimit limit={limitOf(home)} changeAt={home.changeAt} onBack={back} onDone={done} />}
+          {showing === "cancel" && <CancelPhone onBack={back} onDone={done} />}
+          {showing === "phone" && <LetIn home={home} onBack={back} onDone={done} />}
+          {showing === "back" && <PutBack limit={limitOf(home)!} phone={!!home.phone} onBack={back} onDone={done} />}
         </section>
       </div>
+    </>
+  );
+}
+
+const limitOf = ({ rules, today }: Home): string | null => ("limit" in rules ? rules.limit : (today?.limit ?? null));
+
+function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (next: Showing) => void }) {
+  const { rules, today, phone, changeAt } = home;
+  const limit = limitOf(home);
+  const empty = home.units === "0";
+  const off = rules.at === "one_payment" || rules.at === "failed";
+  return (
+    <>
+      <p role="status" className="said">
+        {said}
+      </p>
+      {off && limit && (
+        <div className="mb-6">
+          <h2 className="font-display text-h2 font-bold">{phone ? "Your phone is paused" : "Today’s limit is off"}</h2>
+          <p className="mt-1 text-pretty">
+            {rules.at === "failed"
+              ? "NEAR couldn’t put the last change in force. Sign the limit again."
+              : `Since the last payment from home, money can only leave for ${rules.to.slice(0, 6)}…${rules.to.slice(-4)}. ${phone ? "Your phone can’t pay until you put its limit back." : "Put the limit back before you let in a phone."}`}
+          </p>
+          {changeAt ? (
+            <NotYet at={changeAt} />
+          ) : (
+            <button type="button" className="button-main mt-4" onClick={() => onGo("back")}>
+              {phone ? "Let it pay again" : "Put the limit back"}
+            </button>
+          )}
+        </div>
+      )}
+      <div className={`grid gap-3 ${empty ? "" : "grid-cols-2"}`}>
+        {!empty && (
+          <button type="button" className={off ? "button-quiet" : "button-main"} onClick={() => onGo("send")}>
+            Send
+          </button>
+        )}
+        <button type="button" className={empty && !off ? "button-main" : "button-quiet"} onClick={() => onGo("add")}>
+          Add money
+        </button>
+      </div>
+      <dl className="facts">
+        <div>
+          <dt>Today’s limit</dt>
+          <dd>
+            <span>{rules.at === "changing" ? "Changing now" : limit ? show(limit) : "Not known"}</span>
+            {rules.at !== "changing" && (
+              <button type="button" className="link" onClick={() => onGo("limit")} aria-label="Change today’s limit">
+                Change
+              </button>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Your phone</dt>
+          <dd>
+            <span>{!phone ? "None can send" : off ? "Paused" : today ? `${show(today.left)} left today` : rules.at === "changing" ? "Waiting for NEAR" : "NEAR isn’t saying"}</span>
+            {!phone && (
+              <button type="button" className="link" onClick={() => onGo("phone")} aria-label="Let in a phone">
+                Let one in
+              </button>
+            )}
+          </dd>
+          {phone && (
+            <dd className="facts-more">
+              <span className="mr-auto text-small">Until {day(phone.until)}</span>
+              <button type="button" className="link" onClick={() => onGo("phone")} aria-label="Replace your phone">
+                Replace
+              </button>
+              <button type="button" className="link" onClick={() => onGo("cancel")} aria-label="Cancel your phone">
+                Cancel
+              </button>
+            </dd>
+          )}
+        </div>
+      </dl>
     </>
   );
 }

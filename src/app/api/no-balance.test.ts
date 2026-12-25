@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { limitPolicy } from "@/lib/limit";
+import { limitPolicy, onePaymentPolicy } from "@/lib/limit";
 import { USDT, parseUsdt } from "@/lib/usdt";
 import { GET as readDemo } from "./demo/route";
 import { GET as pickUpPhone } from "./demo/phone/route";
 import { POST as homeAddress } from "./home/address/route";
+import * as computer from "./home/computer/route";
+import { POST as changeLimit } from "./home/limit/route";
+import { POST as openForPayment } from "./home/payment/route";
+import * as phone from "./home/phone/route";
 import { GET as readHome } from "./home/route";
+import { POST as signed } from "./home/signed/route";
 import { POST as signIn } from "./home/session/route";
 import { POST as receive } from "./wallets/[id]/address/route";
 import { GET as find, POST as pay } from "./wallets/[id]/payments/route";
@@ -30,6 +35,8 @@ const withdraw = (status: string) => ({
 });
 const refusal = (code: string) => ({ errors: [{ status: "403", code, title: `Balance is ${BALANCE}`, layer: "balance", meta: { available_amount: BALANCE } }] });
 const policy = { ...limitPolicy({ daily: parseUsdt("1")!, each: parseUsdt("0.10")! }), note: BALANCE };
+
+const homeControls = { changeLimit, openForPayment, signed, letIn: phone.POST, cancel: phone.DELETE, pay: computer.GET, letComputer: computer.POST, forgetComputer: computer.DELETE };
 
 let answers: Record<string, () => Response>;
 beforeEach(() => {
@@ -161,6 +168,22 @@ describe("an owner's phone, which knows its wallet's ID", () => {
   });
 
   it.each([
+    ["only a payment from home may leave", { status: "APPLIED", provider_policy_synced: true, policy: onePaymentPolicy({ amount: parseUsdt("41.237")!, to: `0x${"c".repeat(40)}`, daily: parseUsdt("42.237")! }) }],
+    ["new rules are on their way", { status: "SIGNED", provider_policy_synced: false, policy: limitPolicy({ daily: parseUsdt("41.237")!, each: parseUsdt("41.237")! }) }],
+  ])("is only told to wait while %s", async (_, now) => {
+    answers.policy = () => Response.json(now);
+    expect(await (await asPhone(readToday)).text()).toBe('{"paused":true}');
+    answers.withdraw = () => Response.json(refusal("policy_destination_denied"), { status: 403 });
+    expect(await (await send()).text()).toBe('{"result":"not_sent"}');
+  });
+
+  it("is told it was cancelled even while home is changing the rules", async () => {
+    answers.policy = () => Response.json({ status: "SIGNED", provider_policy_synced: false, policy });
+    answers.grants = () => Response.json({ data: [{ ...live, revoked_at: "2026-12-25T00:00:00Z" }] });
+    expect(await (await asPhone(readToday)).text()).toBe('{"cancelled":true}');
+  });
+
+  it.each([
     ["cancelled", { ...live, revoked_at: "2026-12-25T00:00:00Z" }],
     ["out of time", { ...live, expires_at: "2020-01-01T00:00:00Z" }],
     ["somebody else's", { ...live, grant_id: "grant_2" }],
@@ -188,6 +211,7 @@ describe("an owner's phone, which knows its wallet's ID", () => {
     const locked = await readHome(request({ headers: { cookie: `__Host-home=${WALLET}` } }));
     expect([locked.status, await locked.text()]).toEqual([401, '{"error":"locked"}']);
     expect((await homeAddress(request({ method: "POST" }))).status).toBe(401);
+    for (const [name, work] of Object.entries(homeControls)) expect([name, (await work(request({ method: "POST", body: "{}", headers: { cookie: `__Host-home=${WALLET}` } }))).status]).toEqual([name, 401]);
 
     const answer = { id: "home", response: { clientDataJSON: Buffer.from('{"challenge":"x"}').toString("base64url"), authenticatorData: "AAAA", signature: "AAAA" } };
     const refused = await signIn(request({ method: "POST", body: JSON.stringify(answer) }));

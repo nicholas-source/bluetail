@@ -60,7 +60,7 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** More tokens would mean a limit in dollars, which D-004 rejects. Several phones would share one limit, which makes "today's limit" harder to explain.
 **Consequences:** Anything else needs a new decision.
 
-## D-009 · Raising the limit raises it for the phone too, so the home screen says so · 2026-12-25 · accepted
+## D-009 · Raising the limit raises it for the phone too, so the home screen says so · 2026-12-25 · superseded by D-023
 
 **Context:** NEAR gives a wallet one policy, shared by every key, and allows one change every 10 minutes. A large payment from home needs the limit raised, and while it is raised the phone could send that much as well.
 **Decision:** For a large payment or to move everything out, the home screen cancels the phone's permission first, raises the limit, pays, then sets both back. Each step says what it does.
@@ -162,3 +162,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A new address every time: NEAR allows 100 a day, and a page left open could use them up. Waiting for NEAR's history: that's the gap this closes.
 **Consequences:** One more service to reach. When it's down, addresses are used up faster and nothing else changes.
 **Evidence:** `src/lib/receive.test.ts`
+
+## D-023 · A payment from home opens a way to one address, not a higher limit · 2026-12-25 · accepted
+
+**Context:** Rules at NEAR apply to every key at once, so a limit raised for a large payment from home is raised for the phone too. D-009 answered that by cancelling the phone first.
+**Decision:** The home key signs rules that name the payment: this amount, to this one address, nowhere else. A key made in the computer's browser, let in for an hour at most, sends it, and is ended and deleted afterwards. Then the owner signs the everyday rules back, exactly as they were. Our server checks that the hash the home key signs stands for the rules on screen. A phone can be cancelled at any time without a signature, because that only takes a permission away. A new phone takes the old one's place: the old one ends first.
+**Alternatives:** D-009: every large payment would mean pairing the phone again. A second wallet for savings: rejected there, for the trail it leaves.
+**Consequences:** The home key signs three times for a large payment. The phone is paused until the limit is back, and what left from home counts towards its day. NEAR takes one change of rules every few minutes, so the last signature may have to wait. While it's paused, the phone is told only that, never the amount. If the owner walks away half way, money can go only to the address they chose.
+**Evidence:** `src/lib/changes.test.ts`, `src/app/api/no-balance.test.ts`

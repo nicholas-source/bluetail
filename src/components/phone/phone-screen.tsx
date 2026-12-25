@@ -205,25 +205,28 @@ const Says = ({ title, children }: { title: string; children: ReactNode }) => (
 function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => void }) {
   const [today, setToday] = useState<Today | null>(null);
   const [stale, setStale] = useState(false);
+  /** Home is changing the rules. */
+  const [paused, setPaused] = useState(false);
   const [state, setState] = useState<TakeState | null>(null);
   const [view, setView] = useState<View>("main");
   const [typed, setTyped] = useState({ amount: "", address: "" });
   const busy = state?.at === "asking" || state?.at === "checking" || state?.at === "sent";
 
-  const refresh = useCallback(async (): Promise<Today | null> => {
+  const refresh = useCallback(async (): Promise<Today | "paused" | null> => {
     const read = await readLeft(wallet).catch(() => null);
     if (read === "cancelled") {
       onCancelled();
       return null;
     }
-    return read?.today ?? null;
+    setPaused(read === "paused");
+    return read === "paused" ? read : (read?.today ?? null);
   }, [wallet, onCancelled]);
 
   const look = useEffectEvent(async () => {
     // While a payment is on its way the figure waits for it, and then both change together.
     if (busy || document.hidden) return;
     const read = await refresh();
-    if (read) setToday(read);
+    if (read) setToday(read === "paused" ? null : read);
     setStale(!read);
   });
 
@@ -234,7 +237,7 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
       if (["asking", "checking", "sent"].includes(next.at)) return setState(next);
       const read = await refresh();
       if (mine !== turn.current) return;
-      if (read) setToday(read);
+      if (read) setToday(read === "paused" ? null : read);
       setStale(!read);
       setState(next);
       if (next.at === "arrived" || next.at === "unclear") setTyped({ amount: "", address: "" });
@@ -316,7 +319,11 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
       }
     >
       <div role="status" className="flex min-h-18 flex-col justify-center">
-        {result ? (
+        {paused && !busy ? (
+          <p className="text-pretty">
+            <strong className="font-bold">Paused.</strong> This phone can’t pay right now. It keeps checking, and shows what’s left as soon as it can.
+          </p>
+        ) : result ? (
           <div className="flex gap-3">
             <StateCoin shape={result.shape} />
             <p className="text-pretty">
@@ -335,7 +342,7 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
         )}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button type="button" className="button-main" aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => !busy && open("send")}>
+        <button type="button" className="button-main" aria-disabled={busy || paused || undefined} aria-busy={busy || undefined} onClick={() => !busy && !paused && open("send")}>
           {busy && <span className="waiting" aria-hidden />}
           {busy ? "Sending" : "Send"}
         </button>

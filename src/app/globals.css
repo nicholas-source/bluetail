@@ -493,6 +493,48 @@
     }
   }
 
+  /* What's true now, and the way to change it, one line each. */
+  .facts {
+    margin-top: 1.25rem;
+
+    & > div {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: baseline;
+      column-gap: 1rem;
+      border-top: 1px solid var(--color-room-line);
+      padding-block: 0.625rem;
+    }
+
+    & dt {
+      font-weight: 700;
+    }
+
+    & dd {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: flex-end;
+      column-gap: 1rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .link {
+      cursor: pointer;
+    }
+
+    & .facts-more {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* What just changed, said once. */
+  .said:not(:empty) {
+    margin-bottom: 1.25rem;
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+
   .pair {
     display: grid;
     gap: 1.25rem;

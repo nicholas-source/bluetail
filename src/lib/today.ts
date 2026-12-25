@@ -1,4 +1,5 @@
 import type { Policy, StatusResponse } from "@near-intents-agent-api/sdk";
+import { onlyPayment } from "./limit.ts";
 import { near } from "./near.ts";
 import { neverRan } from "./payment.ts";
 import { USDT, showUsdt } from "./usdt.ts";
@@ -53,14 +54,18 @@ export function today(policy: Policy, history: StatusResponse[], now: number): T
   };
 }
 
+/** Home is changing the rules, so the phone can't pay for now. It says nothing about what they'll be. */
+export class Paused extends Error {}
+
+/** Throws Paused while there's nothing a phone may send, so that a payment from home never shows as a phone's limit. */
 export async function readToday(walletId: string): Promise<Today> {
   const [{ policy, status, provider_policy_synced }, history] = await Promise.all([near().getPolicy(walletId), recent(walletId)]);
-  if (!policy || status !== "APPLIED" || !provider_policy_synced) throw new Error("This wallet's rules aren't in force yet.");
+  if (!policy || status !== "APPLIED" || !provider_policy_synced || onlyPayment(policy)) throw new Paused("Home is changing this wallet's rules.");
   return today(policy, history, Date.now());
 }
 
 /** Two days back: long enough for a slow payment that finished within the last one. */
-async function recent(walletId: string): Promise<StatusResponse[]> {
+export async function recent(walletId: string): Promise<StatusResponse[]> {
   const items: StatusResponse[] = [];
   let cursor: string | undefined;
   do {
