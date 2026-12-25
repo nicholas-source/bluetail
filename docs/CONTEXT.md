@@ -49,7 +49,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 - A P-256 key. Every request carries `X-Grant-Proof`: a signed token naming the permission, method, URL, exact body and idempotency key. It works once and lasts at most 5 minutes.
 - `aud` is NEAR's URL and path, never ours. The signature is the raw 64 bytes (`r || s`).
-- A signature has two valid forms and browsers give either at random. NEAR's kit only makes the lower one, so `src/lib/phone-key.ts` always sends that. Whether NEAR refuses the other is unverified.
+- A signature has two valid forms and browsers give either at random. NEAR's kit only makes the lower one, so `src/lib/phone-key.ts` always sends that. NEAR's service took both on 2026-12-25 (`pnpm live-test forge`); its library refuses the other, so we keep to the lower.
 - Because the exact body is signed, our server can pass a payment on or drop it, but can't change it.
 - A permission lasts at most 365 days.
 - The home key can cancel a phone with one signature. So can our server, with the partner key alone (`revokeGrant`): it can always stop a phone, and can never allow one.
@@ -99,15 +99,15 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ## Still to test
 
-Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). Only `check` has been run on the real service so far; the rest has been run against a stand-in.
+Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). `check`, `create`, `forge` and refused payments have run on the real service (2026-12-25); the rest only against a stand-in.
 
 1. Does a payout from the confidential balance reach a new BNB Chain address, how long does it take, and what does it cost?
-2. Is a request over the daily limit refused, and what exactly comes back?
+2. Is a request over the daily limit refused, and what exactly comes back? Over the limit for one payment: yes, `403 policy_transaction_limit_exceeded`, even from an empty wallet. Over the day: not tested.
 3. What does BscScan show for the payout? Does anything lead back to the wallet?
 4. Does a deposit's public status name the wallet it was credited to? If so, can someone add up the deposits?
 5. Does a payment signed by a key made in the browser pass? On an iPhone and on an Android phone?
 6. Which devices offer a passkey that doesn't sync?
-7. Does NEAR refuse the higher form of a signature? What does a cancelled phone really get?
+7. What does a cancelled phone really get?
 8. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and the public docs link neither. Ask NEAR if the partner portal doesn't show them.
 
 ## Environment
