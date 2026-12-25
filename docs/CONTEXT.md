@@ -7,8 +7,8 @@ Verified facts about everything this project depends on, and how each was checke
 | Name | Kind | Endpoint | Checked |
 |---|---|---|---|
 | NEAR Agent API | HTTP API, mainnet only, experimental beta | `https://api.agentsonintents.com` (`NEAR_INTENTS_AGENT_API_URL`) | `GET /v1/network` answered "operational" on 2026-12-25; accepts NEAR and passkey owners |
-| NEAR transparency log | Public log of settled payments | `https://log.agentsonintents.com/` | Its signed head read and checked against NEAR's published witness key, 2026-12-25 |
-| BNB Chain | EVM chain, ID 56 | `https://bsc-dataseed.bnbchain.org`; BscScan for links | Read by the live test, 2026-12-25 |
+| NEAR transparency log | Public log of settled payments | `https://log.agentsonintents.com/checkpoint` | Its signed head read and checked against NEAR's published witness key, 2026-12-25 |
+| BNB Chain | EVM chain, ID 56 | `https://bsc-dataseed.bnbchain.org`; BscScan for links | Not read yet. The live test will |
 | Vercel | Hosting. Node 26 by default | | [Docs](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), 2026-12-25 |
 
 ## Pinned versions
@@ -23,7 +23,7 @@ Verified facts about everything this project depends on, and how each was checke
 
 ## NEAR Agent API
 
-Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-api/overview) and the kit's README, read 2026-12-25. Nothing here has been exercised with a key yet.
+Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-api/overview) and the kit's README, read 2026-12-25. Our partner key works: it read our quota that day. No wallet, limit or payment has been tried on the real service yet.
 
 **The parts, in our words**
 
@@ -49,6 +49,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 - A P-256 key. Every request carries `X-Grant-Proof`: a signed token naming the permission, method, URL, exact body and idempotency key. It works once and lasts at most 5 minutes.
 - `aud` is NEAR's URL and path, never ours. The signature is the raw 64 bytes (`r || s`).
+- A signature has two valid forms and browsers give either at random. NEAR's kit only makes the lower one, so `src/lib/phone-key.ts` always sends that. Whether NEAR refuses the other is unverified.
 - Because the exact body is signed, our server can pass a payment on or drop it, but can't change it.
 - A permission lasts at most 365 days.
 - The home key can cancel a phone with one signature. So can our server, with the partner key alone (`revokeGrant`): it can always stop a phone, and can never allow one.
@@ -61,12 +62,17 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 - **The API doesn't report how much of the limit is left.** Work it out from the history.
 - A refusal over the limit is `policy_limit_exceeded` or `policy_transaction_limit_exceeded`. Nothing is recorded or charged.
 
+**What counts as used** (from NEAR's [policies page](https://docs.near-intents.org/integration/agent-api/policies-and-limits), read 2026-12-25): pending and uncertain payments count until their outcome is known, a completed one counts for 24 hours after it completes, and one that provably never ran stops counting. NEAR also calls a partial failure FAILED, so `src/lib/today.ts` only stops counting one that was never handed over (`dispatch_committed_at` is empty) or carries `never_executed` or `never_submitted`. Those two flags are in the guide but not in the schema, so their real shape is unverified. We read two days of history, so a payment stuck for longer would be missed.
+
 **Payments**
 
 - `POST /v1/agents/{agent_id}/withdraw` with `asset`, `chain`, `recipient` and `amount` (what leaves) or `amount_out` with `max_amount_in` (what arrives). The limit counts what leaves.
 - USDT on BNB Chain: `nep141:bnb-0x55d398326f99059ff775485246999027b3197955.omdep.near`, 18 decimals, chain `bsc`.
 - One payment at a time per wallet; a second one is refused with `wallet_busy`. That refusal is remembered under its key, so trying again needs a new one.
-- **If the answer is lost, send the same payment again with the same idempotency key** and a new signature. NEAR runs it once. Save the key before sending: NEAR can't look one up for us.
+- **If the answer is lost, send the same payment again with the same idempotency key** and a new signature. NEAR runs it once. Save the key before sending. `GET /v1/agents/{agent_id}/operations?idempotency_key=…` finds a payment by its key with the partner key alone, but finding nothing proves nothing, and neither does a refusal of the repeat.
+- **Never repeat a payment under another permission.** The key belongs to the permission, so NEAR would run it a second time.
+- What arrives is `amount_out`, and it's less than `amount`: the fee comes out of it. NEAR gives it once the payment has succeeded.
+- `NEEDS_REVIEW` means NEAR has stopped following the payment and says to stop asking. We call it "Unclear", never safe.
 - 1,000 wallet operations per rolling 24 hours, previews included.
 - A payout of $0.10 to $20 was quoted at a flat $0.01 and about 13 seconds on the ordinary route (public quotes, 2026-12-25). The confidential route is untested.
 
@@ -81,6 +87,9 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ## Traps
 
+- **A cancelled phone gets `grant_proof_invalid`,** the same code as a bad signature. `whyNot` in `src/lib/near.ts` asks NEAR which it was.
+- **Previews count towards the wallet's 1,000 daily operations.** The demo phone's key is public, so the relay carries only a plain payment (`isPayment` in `src/lib/near.ts`).
+- **1Click's public status names the account a deposit was credited to,** by NEAR's own account. Someone who knows an address you topped up may be able to follow it to your wallet. Question 4 below settles how much shows.
 - **Refusals can carry the balance.** `insufficient_balance` includes `available_amount`, and so does a preview's warning. Never pass either to the phone.
 - **Raising the limit raises it for the phone as well,** and it can't be lowered again for 10 minutes.
 - **The dollar budget resets at a fixed time,** so up to twice the cap can go within minutes. Don't use it.
@@ -90,7 +99,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ## Still to test
 
-Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). It has only been run against a stand-in so far.
+Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). Only `check` has been run on the real service so far; the rest has been run against a stand-in.
 
 1. Does a payout from the confidential balance reach a new BNB Chain address, how long does it take, and what does it cost?
 2. Is a request over the daily limit refused, and what exactly comes back?
@@ -98,7 +107,8 @@ Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them
 4. Does a deposit's public status name the wallet it was credited to? If so, can someone add up the deposits?
 5. Does a payment signed by a key made in the browser pass? On an iPhone and on an Android phone?
 6. Which devices offer a passkey that doesn't sync?
-7. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and the public docs link neither. Ask NEAR if the partner portal doesn't show them.
+7. Does NEAR refuse the higher form of a signature? What does a cancelled phone really get?
+8. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and the public docs link neither. Ask NEAR if the partner portal doesn't show them.
 
 ## Environment
 
@@ -107,4 +117,5 @@ Names and purposes only.
 | Variable | Purpose | Where it comes from |
 |---|---|---|
 | `NEAR_INTENTS_AGENT_API_KEY` | NEAR partner key. Server only | [Partner portal](https://partners.near-intents.org/) |
+| `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | The live test makes them |
 | `NEAR_INTENTS_AGENT_API_URL` | Optional. NEAR's API address, if it ever changes | Defaults to `https://api.agentsonintents.com` |

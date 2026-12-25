@@ -1,10 +1,56 @@
 # Bluetail
 
-**Whoever takes your phone gets today’s limit, and can’t see what’s left.**
+**Whoever takes your phone gets today’s limit, and can’t see the rest.**
 
-Bluetail is a USDT wallet for BNB Chain. Your phone can send a small amount each day. The key that changes that stays at home, and the rest of your money never shows on the phone.
+A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people who keep their savings on the phone they carry. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-**Status:** in development. Nothing is live yet, and nothing here has been audited.
+**Status:** in development. The public page is built and tested without NEAR. No wallet or payment has been made on NEAR's real service yet, so the sentence at the top is what we're building, not yet what we've proved. Setting up your own home key and phone isn't built yet. Nothing has been audited.
+
+[Every claim, and whether it's proven yet](docs/EVIDENCE.md)
+
+## Try to rob it
+
+The public page hands you someone's unlocked phone. You ask for $50, $5 or $0.10 and see what NEAR allows, then open the page the phone never showed you. The demo phone's key is public on purpose: your own browser signs with it, so a refusal comes from NEAR and not from us.
+
+It opens once the demo wallet exists. Until then it says "Not open yet".
+
+## How a payment travels
+
+```
+phone signs  >  our server adds its partner key  >  NEAR checks the signature and the limit  >  BNB Chain
+```
+
+1. The home key signs the rules: USDT only, sending only, a cap on the day and on each payment. [`limit.ts`](src/lib/limit.ts)
+2. The phone signs every payment with a key that can't be exported. The signature covers the exact amount and address, works once and lasts a minute. [`phone-key.ts`](src/lib/phone-key.ts)
+3. Our server passes on the same bytes and adds only its partner key. It holds nothing that can spend. [`near.ts`](src/lib/near.ts)
+4. NEAR checks the limit and pays out on BNB Chain. We say "Arrived" only when NEAR says it did. [`payment.ts`](src/lib/payment.ts)
+
+## Why not two wallets?
+
+With two ordinary wallets, every top-up on BNB Chain points from the small one back to the savings. Bluetail has no second wallet: the phone pays from the same confidential balance the savings sit in. What a payout on BscScan does and doesn't lead back to is the first thing our live test will record.
+
+The other usual answers fail too. Anyone can read what a contract holds, and a limit kept only in our app would mean trusting our server.
+
+## What the phone never learns
+
+The balance, the deposits, and why a payment was refused. "Over the limit" and "not enough money" get [the same answer](src/lib/refusal.ts), so a refusal never gives an amount away. [`no-balance.test.ts`](src/app/api/no-balance.test.ts) feeds the app answers from NEAR with the balance in every one, and fails if any of it reaches a phone.
+
+Break the code yourself, run `pnpm test`, and see what fails:
+
+| Change this | This fails |
+|---|---|
+| Give "not enough money" its own answer in `src/lib/refusal.ts` | `refusal.test.ts`, `near.test.ts`, `no-balance.test.ts` |
+| Reformat a payment before passing it on in `src/lib/near.ts` | `near.test.ts` |
+| Let the phone's key be exported in `src/lib/phone-key.ts` | `phone-key.test.ts` |
+| Allow a second way to move money in `src/lib/limit.ts` | `limit.test.ts` |
+
+## Limits
+
+- **It limits money, not danger.** Someone who keeps the phone gets the limit again each day until you cancel it from home. If they can take you to the home key, it doesn't help.
+- **Our server and NEAR's operators can see your balance.**
+- **Deposits and payouts are public on BNB Chain.** Someone who sees both can often pair them by time and amount, and someone who knows an address you topped up may be able to find the account it paid into.
+- **A lost home key can't be recovered,** and the rules can't change again. Lose the phone's key too, and the money is gone.
+- **NEAR's Agent API is an experimental beta.** Its documentation says you may lose what you put in it.
 
 ## Run it
 
@@ -12,14 +58,12 @@ You need Node 26 and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env.local   # then add a NEAR partner key
-pnpm dev
+pnpm test    # needs no key: NEAR's answers are stand-ins
+pnpm dev     # http://localhost:3000
 ```
 
-`pnpm gate` runs the linter, type checker, tests and build.
+It starts without any keys and says "Not open yet". To connect a wallet, copy `.env.example` to `.env.local` and fill in a [NEAR partner key](https://partners.near-intents.org/) and the four `DEMO_` values. The steps that make a wallet are at the top of [`run.ts`](scripts/live-test/run.ts), and they spend real USDT.
 
-## Where to look
+`pnpm gate` runs the linter, the type checker, the tests and the build.
 
-- [Every claim, and its proof](docs/EVIDENCE.md)
-- [Why it's built this way](docs/DECISIONS.md)
-- [Facts about the services it depends on](docs/CONTEXT.md)
+More: [why it's built this way](docs/DECISIONS.md) · [facts about the services it depends on](docs/CONTEXT.md)

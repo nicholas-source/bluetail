@@ -75,3 +75,46 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A bought domain. It would outlive a change of host, but costs money every year from the first day.
 **Consequences:** Moving to another address later means new home keys and new wallets. `vercel.app` is on the Public Suffix List, so a passkey made on our address can't be used by another site on Vercel.
 **Evidence:** `docs/CONTEXT.md`, "NEAR Agent API"
+
+## D-011 · The look is The Doorway · 2026-12-25 · accepted
+
+**Context:** Three directions were drawn as full pages at phone and laptop size, all showing the same thing: what the phone can reach, and what it can't see.
+**Decision:** A blue wall with one small lit doorway. Blue 10¢ coins outside are today's money, and their number is always what's left. Gold is the money at home, and appears only on the public page and at home. The phone's own screen, for owners, will be blue only: no doorway, no gold, no hint of a room.
+**Alternatives:** *The Window*, a bank envelope whose window shows one figure: quiet, more like post than money, and taking money from it gives you little to watch. *Behind Glass*, savings blurred behind ribbed glass: it hints that there is more, which is wrong on a phone someone else is holding, so the phone would have needed a second look. Ribbed glass is also a passing trend.
+**Consequences:** Blue and gold mean money and are used for nothing else. The main button is night navy, so it stays the strongest thing in the panel without colour. States differ in word and shape: Sent is an outline, Arrived is filled, Refused is a coin against a wall, Failed is a broken coin.
+**Type:** Funnel Display for headings and figures, Hanken Grotesk for text, both from Google Fonts under the SIL Open Font License. Funnel Display's round, heavy figures read as coins do, and it was chosen beside Newsreader and Geist on the real page.
+
+## D-012 · The claim ends "and can’t see the rest" · 2026-12-25 · accepted
+
+**Context:** The page says "Left today $0.80" under a headline that ended "can’t see what’s left". The two contradicted each other.
+**Decision:** "Whoever takes your phone gets today’s limit, and can’t see the rest." This replaces the sentence in D-002. The name and the reasons there still stand.
+**Alternatives:** Renaming "Left today". Rejected: it's the plainest name for the figure people look at most.
+**Consequences:** The sentence lives in `src/lib/site.json`. Every other copy must match it word for word.
+
+## D-013 · The demo wallet's home view is public, on its own page · 2026-12-25 · accepted
+
+**Context:** A visitor who has tried to rob the phone should then see what it didn't show them. But the public page must never receive the balance.
+**Decision:** `/home` shows the demo wallet's real balance, read from NEAR, to anyone. It can't change anything. The public page never loads it ahead of a click, and a test fails if a balance appears in any answer to the page or to a phone.
+**Alternatives:** Revealing it inside the public page. Rejected: the balance would then be sitting in the page while it claims the phone can't see it.
+**Consequences:** The demo wallet's balance is public knowledge. No other wallet has such a page. Money taken goes to our own test address unless the visitor gives theirs, so the page says "You took $0.10", not "You got".
+
+## D-014 · The scene is rendered once, and one coin moves live · 2026-12-25 · accepted
+
+**Context:** The doorway has to look right on an ordinary phone, load fast and never show a wrong number of coins. Our own rule says interface motion runs live, never as a video.
+**Decision:** Every count of coins (0 to 10) and of gold stacks (0 to 48) is its own finished picture, and a visitor only loads the one they see: 7 to 41 KB for the doorway, up to 123 KB on a phone and 256 KB on a laptop for a full room of gold. The one coin that rolls is drawn live on a canvas from pictures of it taken along its path, with its "10¢" turned as it rolls. It moves only when NEAR says a payment arrived. When NEAR refuses, a gold coin comes to the doorway and stops dead.
+**Alternatives:** A live 3D scene: heavier to load, slower on cheap phones, and with poorer light. A video: it couldn't start from any count, or stop.
+**Consequences:** With reduced motion on, the picture changes and nothing moves. Changing the scene means rendering the set again. Beyond $48.99, the room stays full and the page says the rest isn't drawn.
+
+## D-015 · An unclear payment is called unclear · 2026-12-25 · accepted
+
+**Context:** When an answer is lost, the page repeats the same payment. NEAR's documentation says that neither a refusal of the repeat nor an empty search proves the first one didn't go. The page used to believe some of those refusals, and kept asking for ever about the rest.
+**Decision:** After a lost answer, only the payment's own status settles it. The page looks it up by its key, repeats it with the same key and permission, and stops after about three minutes. It then says "Unclear": if it went, it comes off what's left today. "Nothing moved" is only said when NEAR has proved it.
+**Alternatives:** Asking for ever leaves the button stuck. Believing the refusal could call money safe that has gone.
+**Consequences:** Someone can choose to pay again while the first is unclear. The daily limit still holds, and the page says what it doesn't know.
+**Evidence:** [NEAR's status and errors guide](https://docs.near-intents.org/integration/agent-api/status-and-errors); `src/lib/take.test.ts`
+
+## D-016 · Corrections to D-006 and D-007 · 2026-12-25 · accepted
+
+**Context:** Two sentences in earlier entries were too strong.
+**Decision:** D-007 said the most the demo can ever cost is its own daily limit. It's the daily limit each day, and never more than the wallet holds. D-006 said asking for more never measures the balance. A refusal never gives an amount, but if the wallet holds less than what's left today, a refusal can hint at that.
+**Consequences:** The demo wallet has to hold more than its daily limit, or the page shows money left that NEAR won't send.

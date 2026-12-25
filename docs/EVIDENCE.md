@@ -2,29 +2,35 @@
 
 Every public claim, and the proof behind it. Proofs are append-only. Claims are re-checked against live state before anything is published.
 
-A claim is `verified`, `qualified` (true only with the words shown), `false` or `unverified`. An unverified claim can't appear anywhere public.
+A claim is `verified`, `qualified` (true only with the words shown), `false` or `unverified`. Until the live test has run, the main claim describes what we're building, and its status here says so. No other unverified claim may appear anywhere public.
 
 ## Claims
 
 | # | Claim (word for word) | Appears in | Proof | Status | Checked |
 |---|---|---|---|---|---|
-| C-1 | Whoever takes your phone gets today’s limit, and can’t see what’s left. | Site, README, form, film | Needs the live test: a refusal over the limit, and a payout that leads nowhere | unverified | 2026-12-25 |
+| C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | Needs the live test: a refusal over the limit, and a payout that leads nowhere | unverified | 2026-12-25 |
 | C-2 | Only the home key can raise the limit, and it isn't on the phone. | Site, README | Needs the live test, plus a test that a synced passkey is refused | unverified | 2026-12-25 |
 | C-3 | Our server can pass a payment on or drop it, but can't change it. | README | Needs a test that an altered payment is refused by NEAR | unverified | 2026-12-25 |
 | C-4 | The payout on BscScan doesn't lead back to your savings. | Site, README, film | Needs a real payout, looked up on BscScan and on 1Click's public status | unverified | 2026-12-25 |
-| C-5 | Our server and NEAR's operator can see your balance. The public can't. | README limits | NEAR's documentation; the second half needs the live test | qualified: say both halves together | 2026-12-25 |
+| C-5 | Our server and NEAR's operators can see your balance. | README limits | NEAR's documentation. We don't say "the public can't": NEAR's docs say a deposit's public status names the account it was credited to, and the live test has to show how much that gives away | verified from NEAR's documentation | 2026-12-25 |
 
 **The strongest true objections to C-1**
 
 - "You can do this with two wallets." On BNB Chain, every top-up points from the small wallet back to the savings. C-4 has to show that ours doesn't.
-- "They'll hold you until tomorrow." Then they get one more day's limit. The claim is about money, not safety, and the README says so.
-- "You can see what's left." Yes, and so can NEAR's operator. C-5 says it.
+- "They'll keep the phone." Then they get the limit again each day until you cancel it from home. The claim is about money, not safety, and the README says both.
+- "You can see the rest." Yes, and so can NEAR's operator. C-5 says it.
 
 ## Proofs
 
 | # | Date | What it shows | Proof | Commit |
 |---|---|---|---|---|
-| E-001 | 2026-12-25 | A key made in the browser's own crypto can't be exported and signs in the format NEAR documents | `pnpm test` (see `src/lib/phone-key.test.ts`) | |
-| E-002 | 2026-12-25 | "Over the limit" and "not enough money" get the same answer, and no amount from NEAR reaches the phone | `pnpm test` (see `src/lib/refusal.test.ts`) | |
-| E-003 | 2026-12-25 | Our server passes on the phone's exact bytes and adds only the partner key; a lost answer is called "unknown", never "not sent" | `pnpm test` (see `src/lib/near.test.ts`) | |
-| E-004 | 2026-12-25 | The rules a home key signs allow USDT only, sending only, with a cap on the day and on each payment | `pnpm test` (see `src/lib/limit.test.ts`) | |
+| E-001 | 2026-12-25 | A key made with the Web Crypto code the phone uses can't be exported, and signs in the format NEAR documents, always in the form NEAR's own kit makes. Tested in Node, not yet on a phone | `pnpm test` (see `src/lib/phone-key.test.ts`) | `11fa699` |
+| E-002 | 2026-12-25 | "Over the limit" and "not enough money" get the same answer, and no amount from NEAR reaches the phone | `pnpm test` (see `src/lib/refusal.test.ts`) | `11fa699` |
+| E-003 | 2026-12-25 | Our server passes on the phone's exact bytes and adds only the partner key; a lost answer is called "unknown", never "not sent" | `pnpm test` (see `src/lib/near.test.ts`) | `11fa699` |
+| E-004 | 2026-12-25 | The rules a home key signs allow USDT only, sending only, with a cap on the day and on each payment | `pnpm test` (see `src/lib/limit.test.ts`) | `11fa699` |
+| E-005 | 2026-12-25 | No answer to a phone or to the public page carries the balance, even when every answer NEAR gives does | `pnpm test` (see `src/app/api/no-balance.test.ts`) | `d508e6a` |
+| E-006 | 2026-12-25 | "Left today" counts the way NEAR documents: a payment counts until 24 hours after it completes, and one stops counting only when NEAR proves it never ran | `pnpm test` (see `src/lib/today.test.ts`) | `11fa699` |
+| E-007 | 2026-12-25 | After a lost answer the page repeats the same payment, never a second one, stops asking after about three minutes, and never says nothing moved unless NEAR has proved it | `pnpm test` (see `src/lib/take.test.ts`) | `11fa699` |
+| E-008 | 2026-12-25 | What the page says arrived is NEAR's own figure, after the fee, and never more than was sent | `pnpm test` (see `src/lib/payment.test.ts`, `src/components/outcome.test.ts`) | `146077d` |
+| E-009 | 2026-12-25 | Our server carries only a plain USDT payment on BNB Chain: no previews, no extras | `pnpm test` (see `src/lib/near.test.ts`) | `11fa699` |
+| E-010 | 2026-12-25 | A phone cancelled at home is told so, though NEAR gives it the same code as a bad signature. NEAR's answers are stand-ins | `pnpm test` (see `src/lib/near.test.ts`) | `11fa699` |
