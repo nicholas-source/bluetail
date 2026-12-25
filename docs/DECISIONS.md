@@ -67,3 +67,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A second wallet for savings. Rejected: it brings back the two-wallet trail this product removes.
 **Consequences:** A large payment takes several signatures at home. That is slower on purpose, and the screen shows which step comes next.
 **Evidence:** `docs/CONTEXT.md`, "NEAR Agent API"
+
+## D-010 · A free Vercel address, chosen before the first wallet · 2026-12-25 · accepted
+
+**Context:** A home key is tied to one web address for good. The first version won't use a bought domain.
+**Decision:** The site lives at a free address on Vercel. First choice: `bluetail-wallet.vercel.app`, which nobody was using on 2026-12-25. It counts as ours only once the project exists and answers there.
+**Alternatives:** A bought domain. It would outlive a change of host, but costs money every year from the first day.
+**Consequences:** Moving to another address later means new home keys and new wallets. `vercel.app` is on the Public Suffix List, so a passkey made on our address can't be used by another site on Vercel.
+**Evidence:** `docs/CONTEXT.md`, "NEAR Agent API"
