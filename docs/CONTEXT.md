@@ -87,6 +87,7 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ## Traps
 
+- **A status question can hang.** NEAR's long poll once gave no answer for 65 seconds, though the payment had arrived. Drop it after 15 and ask again.
 - **A cancelled phone gets `grant_proof_invalid`,** the same code as a bad signature. `whyNot` in `src/lib/near.ts` asks NEAR which it was.
 - **Previews count towards the wallet's 1,000 daily operations.** The demo phone's key is public, so the relay carries only a plain payment (`isPayment` in `src/lib/near.ts`).
 - **1Click's public status names the account a deposit was credited to,** by NEAR's own account. Someone who knows an address you topped up may be able to follow it to your wallet. Question 4 below settles how much shows.
@@ -99,12 +100,12 @@ Source: [docs.near-intents.org](https://docs.near-intents.org/integration/agent-
 
 ## Still to test
 
-Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). `check`, `create`, `forge` and refused payments have run on the real service (2026-12-25); the rest only against a stand-in.
+Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them one step at a time (steps are listed at the top of `scripts/live-test/run.ts`). Every step but `cancel-phone` has run on the real service (2026-12-25).
 
-1. Does a payout from the confidential balance reach a new BNB Chain address, how long does it take, and what does it cost? A preview on 2026-12-25 said about 13 seconds and a fee of about $0.01, so $0.10 arrives as about $0.09. No real payment yet. The preview refused the burn address ending in `dEaD` as `invalid_address`, so test with an ordinary one.
-2. Is a request over the daily limit refused, and what exactly comes back? Over the limit for one payment: yes, `403 policy_transaction_limit_exceeded`, even from an empty wallet. Over the day: not tested.
-3. What does BscScan show for the payout? Does anything lead back to the wallet?
-4. Does a deposit's public status name the wallet it was credited to? If so, can someone add up the deposits?
+1. Answered 2026-12-25: a payout from the confidential balance arrives on BNB Chain in 27 to 35 seconds and costs about $0.01 ([capture](evidence/2026-12-25-the-limit-held.md)). A preview refuses the burn address ending in `dEaD` as `invalid_address`.
+2. Answered 2026-12-25: over the limit for one payment gives `403 policy_transaction_limit_exceeded`, even from an empty wallet. Over the day gives `403 policy_limit_exceeded`. Neither names an amount.
+3. Answered 2026-12-25: BscScan shows NEAR's Omni Bridge contract paying the recipient, and nothing that names the wallet.
+4. Partly answered 2026-12-25: 1Click's public status said "not found" for our deposit address minutes after it was used. NEAR's public chain credits the deposit to a one-time account. Ask 1Click again after a day.
 5. Does a payment signed by a key made in the browser pass? On an iPhone and on an Android phone?
 6. Which devices offer a passkey that doesn't sync?
 7. What does a cancelled phone really get?

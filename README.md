@@ -4,7 +4,7 @@
 
 A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people who keep their savings on the phone they carry. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-**Status:** in development. The public page is built and tested without NEAR. On NEAR's real service, a test wallet refused $50 ten times, and refused every payment we changed after signing ([what came back](docs/evidence/2026-12-25-refusals.md)). It's empty, and no payment has been made yet, so the sentence at the top is what we're building, not yet what we've proved. Setting up your own home key and phone isn't built yet. Nothing has been audited.
+**Status:** in development. The public page is built and tested without NEAR. On NEAR's real service, a test wallet holding 0.51 USDT with a $0.20 daily limit paid out $0.10 twice and refused the third, with money still in it ([what happened](docs/evidence/2026-12-25-the-limit-held.md)). It also refuses any payment changed after signing ([what came back](docs/evidence/2026-12-25-refusals.md)). Those keys were made on a laptop: no phone has done it yet. Setting up your own home key and phone isn't built yet. Nothing has been audited.
 
 [Every claim, and whether it's proven yet](docs/EVIDENCE.md)
 
@@ -27,7 +27,7 @@ phone signs  >  our server adds its partner key  >  NEAR checks the signature an
 
 ## Why not two wallets?
 
-With two ordinary wallets, every top-up on BNB Chain points from the small one back to the savings. Bluetail has no second wallet: the phone pays from the same confidential balance the savings sit in. What a payout on BscScan does and doesn't lead back to is the first thing our live test will record.
+With two ordinary wallets, every top-up on BNB Chain points from the small one back to the savings. Bluetail has no second wallet: the phone pays from the same confidential balance the savings sit in. On BscScan, [our two test payments](docs/evidence/2026-12-25-the-limit-held.md) come out of a bridge contract many people are paid from, and neither names the wallet or the address its money came in through.
 
 The other usual answers fail too. Anyone can read what a contract holds, and a limit kept only in our app would mean trusting our server.
 

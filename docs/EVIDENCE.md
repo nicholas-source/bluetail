@@ -8,10 +8,10 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 
 | # | Claim (word for word) | Appears in | Proof | Status | Checked |
 |---|---|---|---|---|---|
-| C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | Needs the live test: a refusal over the limit, and a payout that leads nowhere | unverified | 2026-12-25 |
+| C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | E-002, E-005, E-013, E-014. Still to do: the same from a key made on a real phone | qualified: on NEAR's real service, with keys made in software | 2026-12-25 |
 | C-2 | Only the home key can raise the limit, and it isn't on the phone. | Site, README | Needs the live test, plus a test that a synced passkey is refused | unverified | 2026-12-25 |
 | C-3 | Our server can pass a payment on or drop it, but can't change it. | README | E-012: NEAR refuses a payment whose amount or address changed after signing | verified | 2026-12-25 |
-| C-4 | The payout on BscScan doesn't lead back to your savings. | Site, README, film | Needs a real payout, looked up on BscScan and on 1Click's public status | unverified | 2026-12-25 |
+| C-4 | The payout on BscScan doesn't lead back to your savings. | Site, README, film | E-014: two real payouts | qualified: say "on BscScan", and keep the README's limit about pairing by time and amount | 2026-12-25 |
 | C-5 | Our server and NEAR's operators can see your balance. | README limits | NEAR's documentation. We don't say "the public can't": NEAR's docs say a deposit's public status names the account it was credited to, and the live test has to show how much that gives away | verified from NEAR's documentation | 2026-12-25 |
 
 **The strongest true objections to C-1**
@@ -36,3 +36,6 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 | E-010 | 2026-12-25 | A phone cancelled at home is told so, though NEAR gives it the same code as a bad signature. NEAR's answers are stand-ins | `pnpm test` (see `src/lib/near.test.ts`) | `11fa699` |
 | E-011 | 2026-12-25 | NEAR's real service refused $50 ten times out of ten for being over the limit on one payment, from an empty wallet, and named no balance. The keys were made in software, not on a phone | [Capture](evidence/2026-12-25-refusals.md) | `045c7e4` |
 | E-012 | 2026-12-25 | NEAR's real service refuses a payment signed by another key, or whose amount or address changed after signing | `pnpm live-test forge`, [capture](evidence/2026-12-25-refusals.md) | `045c7e4` |
+| E-013 | 2026-12-25 | With 0.51 USDT in the wallet and a limit of $0.20 a day, NEAR's real service refused $50 and $0.30, paid $0.10 twice, and refused a third $0.10. Our "left today" then read $0.00 | `pnpm live-test rob`, [capture](evidence/2026-12-25-the-limit-held.md) | `23cf8eb` |
+| E-014 | 2026-12-25 | Neither payout on BNB Chain names the wallet, its account or its deposit address. Both come from a contract that pays many people | `pnpm live-test look`, [capture](evidence/2026-12-25-the-limit-held.md) | `23cf8eb` |
+| E-015 | 2026-12-25 | NEAR's signed public log holds receipts for the deposit and both payments, and they check out | `pnpm live-test receipts`, [capture](evidence/2026-12-25-the-limit-held.md) | `23cf8eb` |
