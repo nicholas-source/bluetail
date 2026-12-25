@@ -37,6 +37,7 @@
   --color-border: #7384ae; /* controls: 3:1 on the panel */
   --color-divider: #d3def2;
   --color-today: #0f46ff; /* today's money, and focus */
+  --color-notch: #eaf3ff; /* what's left, round the coin's rim */
   --color-action: #04123f; /* the one main button */
   --color-action-hover: #12266b;
   --color-on-action: #f4f9ff;
@@ -49,6 +50,7 @@
   --color-room-surface: #fff4e6;
   --color-room-deep: #eeb384; /* the same light, hovered and pressed */
   --color-room-deeper: #e3a271;
+  --color-room-line: #ecd3b6;
 
   /* Shape */
   --radius-control: 0.75rem;
@@ -57,6 +59,7 @@
   /* Depth. One light, from above and to the left. */
   --shadow-panel: 0 1px 1px rgb(4 18 63 / 0.06), 0 6px 12px -4px rgb(4 18 63 / 0.12), 0 28px 48px -16px rgb(4 18 63 / 0.28);
   --shadow-sheet: 0 -1px 1px rgb(4 18 63 / 0.05), 0 -16px 40px -12px rgb(4 18 63 / 0.22);
+  --shadow-room: 0 1px 1px rgb(48 21 3 / 0.08), 0 6px 12px -4px rgb(48 21 3 / 0.12), 0 28px 48px -16px rgb(48 21 3 / 0.3);
   --shadow-button:
     inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -2px 0 rgb(0 0 0 / 0.35), 0 1px 2px rgb(4 18 63 / 0.4),
     0 10px 18px -8px rgb(4 18 63 / 0.55);
@@ -99,7 +102,8 @@
   }
 
   /* Inputs at 16 px, or iOS zooms the page on focus. */
-  input {
+  input,
+  textarea {
     font-size: max(1rem, 100%);
   }
 
@@ -154,7 +158,7 @@
     }
   }
 
-  /* The picture.Everything in it is placed in the picture's own units, and --u says how big one is.
+  /* The picture. Everything in it is placed in the picture's own units, and --u says how big one is.
      --ox and --oy put the picture's origin on the page. The page's flat colour carries on past its edges. */
   .picture {
     position: relative;
@@ -221,11 +225,12 @@
     --oy: calc(100% - 905 * var(--u));
   }
 
+  /* Up to nine coins, side by side. A narrow page shows them a little smaller, so none is cut off. */
   .picture-loose {
-    left: calc(var(--ox) + 10 * var(--u));
-    top: calc(var(--oy) + 770 * var(--u));
-    width: calc(880 * var(--u));
-    height: calc(130 * var(--u));
+    left: calc(50% - 365 * var(--u));
+    top: calc(var(--oy) + 781 * var(--u));
+    width: calc(730 * var(--u));
+    height: calc(108 * var(--u));
   }
 
   @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
@@ -234,6 +239,26 @@
       --u: min(0.0729vw, 0.118vh);
       --ox: calc(100% - 880 * var(--u));
       --oy: calc(52% - 522 * var(--u));
+    }
+
+    .picture-loose {
+      left: calc(var(--ox) + 10 * var(--u));
+      top: calc(var(--oy) + 770 * var(--u));
+      width: calc(880 * var(--u));
+      height: calc(130 * var(--u));
+    }
+  }
+
+  /* A tall page shows more wall and floor than the picture has, so its ends fade into the page. */
+  .picture-inside .picture-plate {
+    mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
+  }
+
+  /* The sheet beside it gets longer and shorter, and the room it's in doesn't move. */
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .picture-inside,
+    .picture-home {
+      position: fixed;
     }
   }
 
@@ -321,19 +346,20 @@
     }
   }
 
-  /* A way back from the money at home. An outline, so the figure stays the strongest thing there. */
+  /* The second thing to do, wherever it is. An outline, so what matters more stays stronger. */
   .button-quiet {
     box-shadow: inset 0 0 0 2px currentColor;
+    cursor: pointer;
     transition: background-color var(--duration-feedback) var(--ease-out-soft);
 
     @media (hover: hover) {
       &:hover {
-        background-color: var(--color-room-deep);
+        background-color: var(--quiet-hover, var(--color-room-deep));
       }
     }
 
     &:active {
-      background-color: var(--color-room-deeper);
+      background-color: var(--quiet-press, var(--color-room-deeper));
     }
   }
 
@@ -391,6 +417,341 @@
     }
   }
 
+  /* The owner's phone: one coin on the sky, and one sheet. Blue only, whatever happens. */
+  .phone {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    overflow-x: clip;
+    background: var(--color-sky);
+    --quiet-hover: var(--color-surface-tint);
+    --quiet-press: var(--color-divider);
+
+    --spacing-gutter: clamp(1rem, 6vw, 1.5rem);
+
+    /* On anything wider it stays a phone's width: this screen belongs in a hand. */
+    & > * {
+      width: 100%;
+      max-width: 30rem;
+      margin-inline: auto;
+    }
+  }
+
+  /* The computer at home: the warm side of the same wall. */
+  .home {
+    background: linear-gradient(var(--color-room) 50%, var(--color-room-floor) 90%);
+    color: var(--color-room-text);
+
+    & :focus-visible {
+      outline-color: var(--color-room-text);
+    }
+  }
+
+  .panel-home {
+    position: relative;
+    z-index: 10;
+    margin-top: auto;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    background: var(--color-room-surface);
+    padding: 1.5rem var(--spacing-gutter) max(2rem, var(--spacing-foot));
+    box-shadow: var(--shadow-room);
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .panel-home {
+      margin-top: 2rem;
+      border-radius: var(--radius-panel);
+      padding: 1.75rem;
+    }
+  }
+
+  .steps {
+    padding-block: 0.5rem;
+  }
+
+  .step {
+    padding-block: 1rem;
+
+    & + & {
+      border-top: 1px solid var(--color-room-line);
+    }
+
+    /* Done, or still to come: one quiet line. The one being done is the only thing that's open. */
+    .step-name {
+      font-weight: 700;
+    }
+
+    &[data-now] .step-name {
+      font-family: var(--font-display);
+      font-size: var(--text-h2);
+      line-height: var(--text-h2--line-height);
+    }
+
+    &[data-now] ~ & .step-name {
+      font-weight: 500;
+      opacity: 0.75;
+    }
+  }
+
+  .pair {
+    display: grid;
+    gap: 1.25rem;
+
+    @media (min-width: 30rem) {
+      grid-template-columns: 11.5rem 1fr;
+    }
+  }
+
+  .rules {
+    display: grid;
+    gap: 0.5rem;
+
+    & li {
+      padding-inline-start: 1rem;
+      text-indent: -1rem;
+      text-wrap: pretty;
+    }
+
+    & li::before {
+      content: "";
+      display: inline-block;
+      width: 0.4375rem;
+      height: 0.4375rem;
+      margin-inline-end: 0.5625rem;
+      border-radius: 50%;
+      background: currentColor;
+      translate: 0 -0.125em;
+    }
+  }
+
+  .near-says {
+    margin-top: 0.75rem;
+
+    & summary {
+      min-height: 2.75rem;
+      align-content: center;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  }
+
+  .trouble:not(:empty) {
+    margin-top: 1rem;
+    border-radius: var(--radius-control);
+    background: var(--color-room);
+    padding: 0.875rem 1rem;
+    text-wrap: pretty;
+  }
+
+  .sheet {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    background: var(--color-surface);
+    padding: 1.25rem var(--spacing-gutter) var(--spacing-foot);
+    box-shadow: var(--shadow-sheet);
+    view-transition-name: sheet;
+  }
+
+  .sheet-tall {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin-top: 0.75rem;
+    padding-top: 1.5rem;
+  }
+
+  .coin {
+    position: relative;
+    display: grid;
+    grid-template-columns: 100%; /* so a picture wider than the screen still sits in the middle of it */
+    flex: 1;
+    place-items: center;
+    /* The coin is 63% of its picture, and the rest is sky. A short screen gets a smaller one. */
+    --coin: min(125vw, 34rem, 100svh - 13.5rem);
+    min-height: calc(var(--coin) * 0.72);
+    view-transition-name: coin;
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    & > img,
+    & > svg {
+      width: var(--coin);
+      max-width: none;
+      height: auto;
+      margin-block: calc(var(--coin) * -0.14);
+      pointer-events: none;
+    }
+
+    path {
+      stroke: var(--color-notch);
+      stroke-width: 0.03;
+      stroke-linecap: round;
+      opacity: 0.16;
+      transition: opacity var(--duration-feedback) linear calc(var(--turn) * 5ms);
+
+      &[data-lit] {
+        opacity: 1;
+      }
+    }
+  }
+
+  .coin-face {
+    z-index: 1;
+    width: calc(var(--coin) * 0.45);
+    container-type: inline-size;
+    text-align: center;
+    color: var(--color-on-action);
+  }
+
+  /* The figure fills the face, and a long one gets smaller. */
+  .coin-figure {
+    margin-block: 0.1em;
+    font-size: min(30cqi, 165cqi / var(--characters));
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .coin-small {
+    width: 2.25rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: url("/coin/blank-720.avif") center / 159%;
+    view-transition-name: coin;
+  }
+
+  .bar {
+    display: flex;
+    min-height: 3.75rem;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem var(--spacing-gutter) 0 calc(var(--spacing-gutter) - 0.75rem);
+  }
+
+  .bar-back {
+    display: grid;
+    width: 2.75rem;
+    aspect-ratio: 1;
+    flex: none;
+    place-items: center;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+
+    &:active {
+      background: rgb(4 18 63 / 0.12);
+    }
+  }
+
+  /* An amount being typed is the biggest thing on the sheet, and its line says it's a field. */
+  .amount {
+    display: flex;
+    align-items: baseline;
+    gap: 0.05em;
+    margin-top: 0.25rem;
+    border-bottom: 2px solid var(--color-border);
+    font-family: var(--font-display);
+    font-size: var(--text-figure);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: var(--text-figure--letter-spacing);
+    font-variant-numeric: tabular-nums;
+
+    & input {
+      width: 100%;
+      min-width: 0;
+      outline: none;
+      background: none;
+
+      &::placeholder {
+        color: var(--color-border);
+      }
+    }
+
+    &:focus-within {
+      border-color: var(--color-today);
+      box-shadow: 0 1px 0 var(--color-today);
+    }
+
+    &[data-wrong] {
+      border-color: var(--color-text);
+      box-shadow: 0 1px 0 var(--color-text);
+    }
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    resize: none;
+    border-radius: var(--radius-control);
+    background: #fff;
+    padding: 0.75rem;
+    font-size: max(1rem, 100%);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    box-shadow: inset 0 0 0 1px var(--color-border);
+
+    &::placeholder {
+      color: var(--color-text-muted);
+    }
+
+    &[aria-invalid] {
+      box-shadow: inset 0 0 0 2px var(--color-text);
+    }
+  }
+
+  .problem {
+    font-weight: 600;
+
+    &:not(:empty) {
+      margin-top: 0.5rem;
+    }
+  }
+
+  .text-total-phone {
+    font-size: clamp(3rem, 2rem + 6vw, 4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  /* An address, in fours. */
+  .address {
+    display: inline-flex;
+    flex-wrap: wrap;
+    column-gap: 0.5em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .address-card {
+    display: grid;
+    gap: 1.25rem;
+
+    @container (min-width: 24rem) {
+      grid-template-columns: 11.5rem 1fr;
+    }
+  }
+
+  .qr-frame {
+    display: grid;
+    width: min(100%, 15rem);
+    aspect-ratio: 1;
+    place-items: center;
+    justify-self: center;
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: var(--color-text);
+  }
+
+  .qr {
+    display: block;
+    width: 100%;
+  }
+
   .link {
     display: inline-flex;
     min-height: 2.75rem;
@@ -422,6 +783,18 @@
       border-right-color: currentColor;
     }
   }
+}
+
+/* Between a phone's views the coin travels and the sheet changes under it. Nothing else moves. */
+::view-transition-group(coin),
+::view-transition-group(sheet) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
 }
 
 @keyframes roll {

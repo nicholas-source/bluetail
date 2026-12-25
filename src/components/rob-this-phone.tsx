@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { addressProblem } from "@/lib/address";
 import { ALLOWED, TOO_MUCH } from "@/lib/amounts";
 import { resume, take, type Drawer, type Pending, type TakeState } from "@/lib/take";
 import type { Today } from "@/lib/today";
@@ -126,7 +127,7 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
     if (busy) return;
     if (needsAddress) return address.current?.focus();
     const recipient = ownAddress?.trim() || null;
-    if (ownAddress !== null && !/^0x[0-9a-fA-F]{40}$/.test(recipient ?? "")) {
+    if (ownAddress !== null && addressProblem(recipient ?? "")) {
       setState({ at: "bad_address", amount });
       address.current?.focus();
       return;

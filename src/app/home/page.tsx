@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Room } from "@/components/room";
 import { demoWallet } from "@/lib/demo";
 import { ROOM, gold } from "@/lib/gold";
 import { near } from "@/lib/near";
@@ -10,8 +11,6 @@ import { USDT, showUsdt } from "@/lib/usdt";
 import { Refused, Took } from "./took";
 
 export const metadata: Metadata = { title: `At home · ${site.name}`, robots: { index: false } };
-
-const BESIDE = "(min-width: 60rem) and (min-aspect-ratio: 5/4)";
 
 async function atHome(walletId: string): Promise<{ units: string; readAt: string }> {
   "use cache";
@@ -58,23 +57,7 @@ export default async function HomeView() {
             </p>
           )}
         </div>
-        {money && (
-          <div className="picture picture-home mt-6">
-            <picture>
-              <source media={BESIDE} srcSet={`/room/wide-${money.stacks}.avif`} />
-              {/* One finished picture per count of stacks, like the doorway. */}
-              <img
-                className="picture-plate"
-                src={`/room/tall-${money.stacks}.avif`}
-                alt={`Gold coins in a warm room: ${money.stacks} stacks of ten${money.loose ? ` and ${money.loose} loose` : ""}.`}
-              />
-            </picture>
-            {money.loose > 0 && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img className="picture-loose" src={`/room/loose-${money.loose}.webp`} alt="" />
-            )}
-          </div>
-        )}
+        {money && <Room money={money} />}
         <div className="on-picture relative z-10 mt-auto bg-room-surface px-gutter pt-5 pb-foot beside:mt-10 beside:bg-transparent beside:p-0">
           {money && read && (
             <p className="mb-4 max-w-note text-pretty">

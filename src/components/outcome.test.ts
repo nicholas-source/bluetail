@@ -25,6 +25,12 @@ describe("what the panel says", () => {
     expect(say(arrived(null, true))).toBe("Arrived. The USDT landed at your address.");
   });
 
+  it("talks to an owner about their own payment, not about robbing one", () => {
+    const own = (state: TakeState) => outcome(state, "owner")!.text;
+    expect(own(arrived("90000000000000000", true))).toContain("landed at that address");
+    expect(own({ at: "not_sent", amount: "2" })).not.toMatch(/someone else|taking/i);
+  });
+
   it("never calls an unclear payment safe, or invites another", () => {
     expect(say({ at: "unclear", amount: "0.10" })).not.toMatch(/nothing moved|try again|arrived|landed/i);
   });
