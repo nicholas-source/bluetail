@@ -10,6 +10,7 @@ import { parseUsdt } from "@/lib/usdt";
 import { Clock } from "./clock";
 import { Doorway, type DoorwayHandle } from "./doorway";
 import { outcome } from "./outcome";
+import { Spoken } from "./spoken";
 import { StateCoin } from "./state-coin";
 import { Through } from "./through";
 
@@ -112,8 +113,11 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
   }, [tell]);
 
   // On a short screen the answer is below the button, out of sight. Bring it up as soon as money is asked for.
+  // Once for each answer: coming back from home shows the page from its top.
+  const brought = useRef<TakeState>(null);
   useEffect(() => {
-    if (!state) return;
+    if (!state || brought.current === state) return;
+    brought.current = state;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     answer.current?.scrollIntoView({ block: "nearest", behavior: calm ? "instant" : "smooth" });
   }, [state]);
@@ -148,7 +152,8 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
       >
         <LeftToday today={today} stale={stale} />
 
-        <fieldset className="mt-4" disabled={busy}>
+        {/* Not disabled while it works: that would drop the focus of whoever pressed Enter here. */}
+        <fieldset className="mt-4" aria-disabled={busy || undefined}>
           <legend className="sr-only">How much to take</legend>
           <div className="grid grid-cols-3 gap-2">
             {AMOUNTS.map((value) => (
@@ -158,7 +163,7 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
                   name={`${id}-amount`}
                   value={value}
                   checked={amount === value}
-                  onChange={() => setAmount(value)}
+                  onChange={() => !busy && setAmount(value)}
                   className="sr-only"
                 />
                 ${value}
@@ -174,7 +179,11 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
 
         <div ref={answer} className="mt-4 scroll-mb-5">
           <div className="min-h-14" role="status">
-            <Answer state={state} today={today} stale={stale} />
+            {/* The button shows this. A screen reader hears it from here. */}
+            {state?.at === "asking" && <p className="sr-only">Asking NEAR for ${state.amount}.</p>}
+            <div aria-hidden={state?.at === "asking" || undefined}>
+              <Answer state={state} today={today} stale={stale} />
+            </div>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden">
@@ -210,7 +219,7 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
                 autoFocus
                 value={ownAddress}
                 onChange={(event) => setOwnAddress(event.target.value)}
-                disabled={busy}
+                readOnly={busy}
                 aria-invalid={state?.at === "bad_address" || undefined}
                 aria-describedby={`${id}-fee`}
                 placeholder="0x…"
@@ -249,7 +258,7 @@ function LeftToday({ today, stale }: { today: Today | null; stale: boolean }) {
           )}
         </span>
       </h2>
-      <p className="money text-figure">{today ? `$${today.left}` : <span aria-label="unknown">$–.––</span>}</p>
+      <p className="money text-figure">{today ? `$${today.left}` : <Spoken as="not known">$–.––</Spoken>}</p>
     </div>
   );
 }
@@ -272,7 +281,7 @@ function Answer({ state, today, stale }: { state: TakeState | null; today: Today
   const result = state && outcome(state, "visitor", hour !== null && !TOO_MUCH.includes(state.amount));
   if (result)
     return (
-      <div className="flex gap-3">
+      <div className="answer flex gap-3">
         <StateCoin shape={result.shape} />
         <p className="text-pretty">
           <strong className="font-bold">{result.word}.</strong> {result.text}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { waitForPhone } from "@/lib/introduce";
 import { checkNumber, pairingLink } from "@/lib/pair";
 import type { PublicJwk } from "@/lib/phone-key";
 import site from "@/lib/site.json";
 import { QrCode } from "../qr-code";
+import { Spoken } from "../spoken";
 import { Main } from "./parts";
 
 export function PairPhone({ secret, phone, number, onFound, onYes, onNo }: { secret: string; phone?: PublicJwk; number?: string; onFound: (phone: PublicJwk, number: string) => void; onYes: () => void; onNo: () => void }) {
@@ -19,12 +20,22 @@ export function PairPhone({ secret, phone, number, onFound, onYes, onNo }: { sec
     return () => leaving.abort();
   }, [secret, phone]);
 
+  // The phone answered while nobody was pressing anything here, so the question is where to be.
+  const question = useRef<HTMLParagraphElement>(null);
+  const was = useRef(number);
+  useEffect(() => {
+    if (number && !was.current) question.current?.focus();
+    was.current = number;
+  }, [number]);
+
   if (number) {
     return (
-      <div role="status">
-        <p>Does your phone show this number?</p>
-        <p className="money text-figure mt-3 mb-1" aria-label={number.split("").join(" ")}>
-          {number}
+      <div>
+        <p ref={question} tabIndex={-1} className="outline-none">
+          Does your phone show this number?
+        </p>
+        <p className="money text-figure mt-3 mb-1">
+          <Spoken as={number.split("").join(" ")}>{number}</Spoken>
         </p>
         <Main onClick={onYes}>Yes, that’s my phone</Main>
         <button type="button" className="button-quiet mt-3" onClick={onNo}>

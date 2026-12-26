@@ -48,7 +48,7 @@ function Form({ left, typed, onType, onReview, onBack }: Omit<Props, "review" | 
 
   return (
     <>
-      <Bar title="Send USDT" left={left} onBack={onBack} />
+      <Bar title="Send USDT" quiet={!typed.amount} left={left} onBack={onBack} />
       <form onSubmit={submit} noValidate className="sheet sheet-tall">
         <label htmlFor={`${id}-amount`} className="font-semibold">
           Amount
@@ -134,7 +134,7 @@ function Review({ amount, address, left, onBack, onSend }: { amount: string; add
   const arrives = parseUsdt(amount)! - parseUsdt(USUAL_FEE)!;
   return (
     <>
-      <Bar title="Check it" left={left} onBack={onBack} />
+      <Bar title="Check it" quiet left={left} onBack={onBack} />
       <section className="sheet sheet-tall">
         <h2 ref={title} tabIndex={-1} className="font-semibold outline-none">
           You’re sending

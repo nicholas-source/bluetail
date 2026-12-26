@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode } from "react";
 import { HomeKeyError, makeHomeKey, type HomeKey, type NoKey } from "@/lib/home-key";
+import { change } from "@/lib/change";
 import { leaveHome } from "@/lib/introduce";
 import { askForRules, make, readHome } from "@/lib/own-home";
 import { newSecret } from "@/lib/pair";
 import type { PublicJwk } from "@/lib/phone-key";
 import site from "@/lib/site.json";
 import { showUsdt } from "@/lib/usdt";
+import { Title } from "../title";
 import { AddMoney } from "./add-money";
 import { ChooseLimit } from "./choose-limit";
-import { Inside } from "./inside";
+import { Inside, loadInside } from "./inside";
 import { PairPhone } from "./pair-phone";
 import { Main, Step, Trouble, day, show } from "./parts";
 import { NearSays, SignButton, useSigning, type Words } from "./signing";
@@ -43,11 +45,13 @@ export function SetUp() {
   }, []);
 
   const save = useCallback((part: Partial<Draft>) => {
-    setDraft((now) => {
-      const next = { ...now, ...part };
-      sessionStorage.setItem(DRAFT, JSON.stringify(next));
-      return next;
-    });
+    change(() =>
+      setDraft((now) => {
+        const next = { ...now, ...part };
+        sessionStorage.setItem(DRAFT, JSON.stringify(next));
+        return next;
+      }),
+    );
   }, []);
 
   if (where === "phone" || where === "wrong_address") {
@@ -108,7 +112,9 @@ export function SetUp() {
 function Frame({ coin = false, title, children }: { coin?: boolean; title: string; children: ReactNode }) {
   return (
     <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-      <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide">{title}</h1>
+      <Title key={title} className={`${coin ? "title-after" : ""} relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide`}>
+        {title}
+      </Title>
       <Inside coin={coin} />
       {children}
     </div>
@@ -165,7 +171,7 @@ function Sign({ home, daily, phone, secret, onReady }: { home: HomeKey; daily: s
     write: () => askForRules(home, daily, phone),
     send: make,
     onReady: async ({ walletId, grantId }) => {
-      await leaveHome(secret, { walletId, grantId });
+      await Promise.all([leaveHome(secret, { walletId, grantId }), loadInside(true)]);
       onReady();
     },
   });
@@ -200,7 +206,10 @@ function Finish({ daily }: { daily: string }) {
   const look = useEffectEvent(async () => {
     if (document.hidden) return;
     const read = await readHome().catch(() => null);
-    if (read) setUnits(BigInt(read.units));
+    if (!read) return;
+    const now = BigInt(read.units);
+    if (units === 0n && now > 0n) change(() => setUnits(now));
+    else setUnits(now);
   });
   useEffect(() => {
     const first = setTimeout(() => void look());

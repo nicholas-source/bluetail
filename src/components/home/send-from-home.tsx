@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { withCapitals } from "@/lib/address";
 import { USUAL_FEE } from "@/lib/amounts";
+import { change } from "@/lib/change";
 import type { Home } from "@/lib/home";
 import { askForPayment, askToLetIn, forgetComputer, homeDrawer, makeChange, pickUpAtHome } from "@/lib/own-home";
 import { checkedAmount, problemsIn, type Problems, type Typed } from "@/lib/pay-form";
@@ -84,7 +85,7 @@ export function SendFromHome({ home, onBack, onPaid }: { home: Home; onBack: () 
 
   async function send() {
     const { amount } = payment!;
-    setState({ at: "asking", amount });
+    change(() => setState({ at: "asking", amount }));
     // Another tab may have sent it already.
     const kept = await loadComputer().catch(() => null);
     if (!kept || kept.sent) return setState({ at: homeDrawer.load() ? "checking" : "unclear", amount });
@@ -132,11 +133,11 @@ export function SendFromHome({ home, onBack, onPaid }: { home: Home; onBack: () 
   return (
     <View title="Send from home" onBack={leave}>
       <ol className="steps" aria-label="Sending from home">
-        <Step index={0} at={at} name="Payment" done={payment ? `${show(payment.amount)} to ${short(withCapitals(payment.to))}` : undefined} onChange={() => (setPayment(null), setComputer(null))}>
-          <PaymentForm home={home} onChosen={setPayment} />
+        <Step index={0} at={at} name="Payment" done={payment ? `${show(payment.amount)} to ${short(withCapitals(payment.to))}` : undefined} onChange={() => change(() => (setPayment(null), setComputer(null)))}>
+          <PaymentForm home={home} onChosen={(next) => change(() => setPayment(next))} />
         </Step>
         <Step index={1} at={at} name="This computer" done="May send for an hour">
-          {at === 1 && <SignComputer payment={payment!} onReady={setComputer} />}
+          {at === 1 && <SignComputer payment={payment!} onReady={(next) => change(() => setComputer(next))} />}
         </Step>
         <Step index={2} at={at} name="Read and sign">
           {at === 2 && <SignPayment payment={payment!} phone={!!home.phone} onReady={() => void send()} />}

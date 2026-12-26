@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { change } from "@/lib/change";
 import { CodeUsed, leavePhone, waitForHome } from "@/lib/introduce";
 import { drawer, pickUp, readLeft, type Wallet } from "@/lib/own-phone";
 import { checkNumber, isSecret } from "@/lib/pair";
@@ -12,7 +12,9 @@ import { pay, resume, type TakeState } from "@/lib/take";
 import type { Today } from "@/lib/today";
 import { parseUsdt } from "@/lib/usdt";
 import { outcome } from "../outcome";
+import { Spoken } from "../spoken";
 import { StateCoin } from "../state-coin";
+import { Title } from "../title";
 import { Coin } from "./coin";
 import { ReceiveView } from "./receive-view";
 import { SendView } from "./send-view";
@@ -41,13 +43,10 @@ const POLL = 30_000;
 const usd = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const show = (amount: string) => `$${usd.format(amount as `${number}`)}`;
 
-const pauseWhile = (here: () => boolean) => (ms: number) => new Promise<void>((resolve) => setTimeout(() => here() && resolve(), ms));
+/** Focus goes back to the button that opened the view just closed. */
+const comeBack = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
 
-/** Changes the page in one go, with the coin travelling between views where the browser can. */
-function change(update: () => void) {
-  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => flushSync(update));
-  else update();
-}
+const pauseWhile = (here: () => boolean) => (ms: number) => new Promise<void>((resolve) => setTimeout(() => here() && resolve(), ms));
 
 export function PhoneScreen() {
   const [phone, setPhone] = useState<Phone>({ at: "opening" });
@@ -159,8 +158,8 @@ function Screen({ part = null, coin, children }: { part?: number | null; coin: R
 const Pairing = ({ number }: { number: string }) => (
   <>
     <p className="text-lede font-semibold">Check number</p>
-    <p className="money coin-figure" style={{ "--characters": 5 } as React.CSSProperties} aria-label={number.split("").join(" ")}>
-      {number}
+    <p className="money coin-figure" style={{ "--characters": 5 } as React.CSSProperties}>
+      <Spoken as={number.split("").join(" ")}>{number}</Spoken>
     </p>
   </>
 );
@@ -197,7 +196,7 @@ function Words({ phone }: { phone: Exclude<Phone, { at: "ready" }> }) {
 
 const Says = ({ title, children }: { title: string; children: ReactNode }) => (
   <div role="status" className="min-h-28">
-    <h1 className="font-display text-h2 font-bold text-balance">{title}</h1>
+    <Title className="font-display text-h2 font-bold text-balance">{title}</Title>
     <p className="mt-2 text-pretty text-text-muted">{children}</p>
   </div>
 );
@@ -209,6 +208,8 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
   const [paused, setPaused] = useState(false);
   const [state, setState] = useState<TakeState | null>(null);
   const [view, setView] = useState<View>("main");
+  /** The button that opened the last view. It has focus again once that view is closed. */
+  const [opened, setOpened] = useState<"send" | "receive" | null>(null);
   const [typed, setTyped] = useState({ amount: "", address: "" });
   const busy = state?.at === "asking" || state?.at === "checking" || state?.at === "sent";
 
@@ -275,6 +276,7 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
   }, [tell, wallet]);
 
   const open = (next: View) => {
+    if (next !== "review") setOpened(next as "send" | "receive");
     if (next === "send") draft.current = Date.now();
     history.pushState(next === "receive" ? { view: next } : { view: next, draft: draft.current }, "");
     change(() => setView(next));
@@ -302,9 +304,11 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
       part={part}
       coin={
         <>
-          <h1 className="text-lede font-semibold">Left today</h1>
+          <Title quiet={opened !== null} className="text-lede font-semibold">
+            Left today
+          </Title>
           <p className="money coin-figure" style={{ "--characters": (left?.length ?? 5) + 0.5 } as React.CSSProperties}>
-            {left ?? <span aria-label="not known yet">$–.––</span>}
+            {left ?? <Spoken as="not known yet">$–.––</Spoken>}
           </p>
           <p className="text-body font-medium">
             {today ? (
@@ -324,7 +328,7 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
             <strong className="font-bold">Paused.</strong> This phone can’t pay right now. It keeps checking, and shows what’s left as soon as it can.
           </p>
         ) : result ? (
-          <div className="flex gap-3">
+          <div className="answer flex gap-3">
             <StateCoin shape={result.shape} />
             <p className="text-pretty">
               <strong className="font-bold">{result.word}.</strong> {result.text}{" "}
@@ -342,11 +346,11 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
         )}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <button type="button" className="button-main" aria-disabled={busy || paused || undefined} aria-busy={busy || undefined} onClick={() => !busy && !paused && open("send")}>
+        <button ref={opened === "send" ? comeBack : null} type="button" className="button-main" aria-disabled={busy || paused || undefined} aria-busy={busy || undefined} onClick={() => !busy && !paused && open("send")}>
           {busy && <span className="waiting" aria-hidden />}
           {busy ? "Sending" : "Send"}
         </button>
-        <button type="button" className="button-quiet" onClick={() => open("receive")}>
+        <button ref={opened === "receive" ? comeBack : null} type="button" className="button-quiet" onClick={() => open("receive")}>
           Receive
         </button>
       </div>

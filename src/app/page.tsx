@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import { Doorway } from "@/components/doorway";
 import { RobThisPhone } from "@/components/rob-this-phone";
 import { Beyond } from "@/components/through";
+import { Title } from "@/components/title";
 import { demoWallets, openWallet } from "@/lib/demo";
 import site from "@/lib/site.json";
 import { readToday, type Today } from "@/lib/today";
@@ -33,7 +34,7 @@ export default async function RobPage() {
           </p>
         </header>
         <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-          <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</h1>
+          <Title className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</Title>
           {open ? <RobThisPhone initial={today} /> : <NotOpen />}
         </div>
       </main>

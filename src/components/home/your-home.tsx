@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { change } from "@/lib/change";
 import { ROOM, gold } from "@/lib/gold";
 import type { Home } from "@/lib/home";
 import { HomeKeyError, askHomeKey } from "@/lib/home-key";
 import { Refusal, askQuestion, homeDrawer, lockHome, openHome, readHome } from "@/lib/own-home";
 import site from "@/lib/site.json";
 import { showUsdt } from "@/lib/usdt";
-import { Room } from "../room";
+import { Room, loadRoom } from "../room";
+import { Title } from "../title";
 import { AddMoney } from "./add-money";
 import { CancelPhone, ChangeLimit, LetIn, NotYet, PutBack, View } from "./controls";
 import { Inside } from "./inside";
@@ -32,12 +34,23 @@ const TROUBLE = {
 export function YourHome() {
   const [state, setState] = useState<State>({ at: "looking" });
 
+  /** Counts up when home is locked, so an answer that was already on its way can't open it again. */
+  const locks = useRef(0);
+
   const look = useEffectEvent(async () => {
     if (document.hidden || state.at === "asking" || state.at === "locked") return;
+    const mine = locks.current;
     try {
-      setState({ at: "open", home: await readHome(), stale: false });
+      const home = await readHome();
+      if (mine !== locks.current) return;
+      const next = () => setState({ at: "open", home, stale: false });
+      // Only when there's something new to see: the same answer every ten seconds changes nothing.
+      if (state.at === "open" && state.home.units === home.units) return next();
+      await loadRoom(gold(BigInt(home.units)));
+      if (mine === locks.current) change(next);
     } catch (error) {
-      if (error instanceof Refusal && error.status === 401) setState({ at: "locked" });
+      if (mine !== locks.current) return;
+      if (error instanceof Refusal && error.status === 401) change(() => setState({ at: "locked" }));
       else setState(state.at === "open" ? { ...state, stale: true } : { at: "locked", trouble: "unreadable" });
     }
   });
@@ -50,14 +63,19 @@ export function YourHome() {
     };
   }, []);
 
-  const again = useCallback(() => void readHome().then((home) => setState({ at: "open", home, stale: false }), () => {}), []);
+  const again = useCallback(() => {
+    const mine = locks.current;
+    void readHome().then((home) => mine === locks.current && setState({ at: "open", home, stale: false }), () => {});
+  }, []);
 
   async function open() {
     if (state.at === "asking") return;
     setState({ at: "asking" });
     try {
       await openHome(await askHomeKey(await askQuestion()));
-      setState({ at: "open", home: await readHome(), stale: false });
+      const home = await readHome();
+      await loadRoom(gold(BigInt(home.units)));
+      change(() => setState({ at: "open", home, stale: false }));
     } catch (error) {
       const trouble = error instanceof HomeKeyError ? "stopped" : error instanceof Refusal && error.status === 403 ? "no_wallet" : "unreadable";
       setState({ at: "locked", trouble });
@@ -65,7 +83,10 @@ export function YourHome() {
   }
 
   if (state.at === "open") {
-    const lock = () => void lockHome().then(() => setState({ at: "locked" }));
+    const lock = () => {
+      locks.current++;
+      void lockHome().catch(() => {}).then(() => change(() => setState({ at: "locked" })));
+    };
     return <Opened home={state.home} stale={state.stale} onLock={lock} onChanged={again} />;
   }
   const busy = state.at !== "locked";
@@ -73,7 +94,7 @@ export function YourHome() {
     <>
       <Header />
       <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-        <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide">Welcome home.</h1>
+        <Title className="title-after relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide">Welcome home.</Title>
         <Inside coin={false} />
         <section className="panel-home">
           <p className="text-pretty">What’s here only shows after your home key has answered. It locks again after half an hour.</p>
@@ -97,7 +118,7 @@ const Header = ({ onLock }: { onLock?: () => void }) => (
   <header className="on-picture relative z-10 flex items-center justify-between px-gutter pt-4 beside:justify-start beside:gap-6 beside:pt-8">
     <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
     {onLock && (
-      <button type="button" className="link cursor-pointer" onClick={onLock}>
+      <button type="button" className="link -my-2 cursor-pointer" onClick={onLock}>
         Lock
       </button>
     )}
@@ -114,28 +135,27 @@ function Opened({ home, stale, onLock, onChanged }: { home: Home; stale: boolean
   const money = gold(units);
   const total = show(showUsdt(units));
 
-  const panel = useRef<HTMLElement>(null);
-  const go = (next: Showing) => {
-    setSaid(null);
-    setShowing(next);
-  };
-  const back = () => {
-    go("main");
-    panel.current?.focus();
-  };
+  /** The view just left: its button has focus again. */
+  const [from, setFrom] = useState<Showing | null>(null);
+  const turnTo = (next: Showing, what: string | null) =>
+    change(() => {
+      setFrom(showing);
+      setSaid(what);
+      setShowing(next);
+    });
+  const go = (next: Showing) => turnTo(next, null);
+  const back = () => go("main");
   const done = (what: string) => {
-    setSaid(what);
-    setShowing("main");
+    turnTo("main", what);
     onChanged();
-    panel.current?.focus();
   };
 
   return (
     <>
       <Header onLock={onLock} />
       <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-        <h1 className="relative z-10 mt-3 px-gutter font-display text-h2 font-bold beside:mt-0 beside:px-0">At home</h1>
-        <div className="relative z-10 mt-2 px-gutter beside:px-0">
+        <Title className="relative z-10 mt-3 px-gutter font-display text-h2 font-bold beside:mt-0 beside:px-0">At home</Title>
+        <div className="home-total relative z-10 mt-2 px-gutter beside:px-0">
           <p className="money total" style={{ "--characters": total.length } as React.CSSProperties}>
             <span>{total}</span>
           </p>
@@ -145,8 +165,8 @@ function Opened({ home, stale, onLock, onChanged }: { home: Home; stale: boolean
           </p>
         </div>
         <Room money={money} />
-        <section ref={panel} tabIndex={-1} className="panel-home outline-none" aria-label="What you can do at home">
-          {showing === "main" && <Main home={home} said={said} onGo={go} />}
+        <section className="panel-home" aria-label="What you can do at home">
+          {showing === "main" && <Main home={home} said={said} from={from} onGo={go} />}
           {showing === "send" && <SendFromHome home={home} onBack={back} onPaid={onChanged} />}
           {showing === "add" && (
             <View title="Add money" onBack={back}>
@@ -165,14 +185,23 @@ function Opened({ home, stale, onLock, onChanged }: { home: Home; stale: boolean
 
 const limitOf = ({ rules, today }: Home): string | null => ("limit" in rules ? rules.limit : (today?.limit ?? null));
 
-function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (next: Showing) => void }) {
+function Main({ home, said, from, onGo }: { home: Home; said: string | null; from: Showing | null; onGo: (next: Showing) => void }) {
   const { rules, today, phone, changeAt } = home;
   const limit = limitOf(home);
   const empty = home.units === "0";
   const off = rules.at === "one_payment" || rules.at === "failed";
+
+  const news = useRef<HTMLParagraphElement>(null);
+  const arrive = useEffectEvent(() => {
+    if (!from) return;
+    const button = !said && document.querySelector<HTMLElement>(`[data-go="${from}"]`);
+    (button || news.current)?.focus();
+  });
+  useEffect(() => arrive(), []);
+
   return (
     <>
-      <p role="status" className="said">
+      <p ref={news} tabIndex={-1} role="status" className="said outline-none">
         {said}
       </p>
       {off && limit && (
@@ -186,7 +215,7 @@ function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (ne
           {changeAt ? (
             <NotYet at={changeAt} />
           ) : (
-            <button type="button" className="button-main mt-4" onClick={() => onGo("back")}>
+            <button type="button" className="button-main mt-4" data-go="back" onClick={() => onGo("back")}>
               {phone ? "Let it pay again" : "Put the limit back"}
             </button>
           )}
@@ -194,11 +223,11 @@ function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (ne
       )}
       <div className={`grid gap-3 ${empty ? "" : "grid-cols-2"}`}>
         {!empty && (
-          <button type="button" className={off ? "button-quiet" : "button-main"} onClick={() => onGo("send")}>
+          <button type="button" className={off ? "button-quiet" : "button-main"} data-go="send" onClick={() => onGo("send")}>
             Send
           </button>
         )}
-        <button type="button" className={empty && !off ? "button-main" : "button-quiet"} onClick={() => onGo("add")}>
+        <button type="button" className={empty && !off ? "button-main" : "button-quiet"} data-go="add" onClick={() => onGo("add")}>
           Add money
         </button>
       </div>
@@ -208,7 +237,7 @@ function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (ne
           <dd>
             <span>{rules.at === "changing" ? "Changing now" : limit ? show(limit) : "Not known"}</span>
             {rules.at !== "changing" && (
-              <button type="button" className="link" onClick={() => onGo("limit")} aria-label="Change today’s limit">
+              <button type="button" className="link" data-go="limit" onClick={() => onGo("limit")} aria-label="Change today’s limit">
                 Change
               </button>
             )}
@@ -219,7 +248,7 @@ function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (ne
           <dd>
             <span>{!phone ? "None can send" : off ? "Paused" : today ? `${show(today.left)} left today` : rules.at === "changing" ? "Waiting for NEAR" : "NEAR isn’t saying"}</span>
             {!phone && (
-              <button type="button" className="link" onClick={() => onGo("phone")} aria-label="Let in a phone">
+              <button type="button" className="link" data-go="phone" onClick={() => onGo("phone")} aria-label="Let in a phone">
                 Let one in
               </button>
             )}
@@ -227,10 +256,10 @@ function Main({ home, said, onGo }: { home: Home; said: string | null; onGo: (ne
           {phone && (
             <dd className="facts-more">
               <span className="mr-auto text-small">Until {day(phone.until)}</span>
-              <button type="button" className="link" onClick={() => onGo("phone")} aria-label="Replace your phone">
+              <button type="button" className="link" data-go="phone" onClick={() => onGo("phone")} aria-label="Replace your phone">
                 Replace
               </button>
-              <button type="button" className="link" onClick={() => onGo("cancel")} aria-label="Cancel your phone">
+              <button type="button" className="link" data-go="cancel" onClick={() => onGo("cancel")} aria-label="Cancel your phone">
                 Cancel
               </button>
             </dd>

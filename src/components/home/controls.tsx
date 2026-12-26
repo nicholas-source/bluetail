@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { change } from "@/lib/change";
 import type { Home } from "@/lib/home";
 import { leaveHome } from "@/lib/introduce";
 import { askForLimit, askToLetIn, cancelPhone, makeChange } from "@/lib/own-home";
@@ -46,8 +47,8 @@ export const NotYet = ({ at }: { at: string }) => (
 export function ChangeLimit({ limit, changeAt, onBack, onDone }: Leave & { limit: string | null; changeAt: string | null }) {
   const [daily, setDaily] = useState<string | null>(null);
   return (
-    <View title={daily ? "Read and sign" : "Change the limit"} onBack={daily ? () => setDaily(null) : onBack}>
-      {daily ? <SignLimit daily={daily} was={limit} onDone={onDone} /> : changeAt ? <NotYet at={changeAt} /> : <ChooseLimit now={limit} onChosen={setDaily} />}
+    <View title={daily ? "Read and sign" : "Change the limit"} onBack={daily ? () => change(() => setDaily(null)) : onBack}>
+      {daily ? <SignLimit daily={daily} was={limit} onDone={onDone} /> : changeAt ? <NotYet at={changeAt} /> : <ChooseLimit now={limit} onChosen={(next) => change(() => setDaily(next))} />}
     </View>
   );
 }
@@ -125,11 +126,12 @@ export function LetIn({ home, onBack, onDone }: Leave & { home: Home }) {
   const [secret, setSecret] = useState(newSecret);
   const [phone, setPhone] = useState<{ key: PublicJwk; number: string } | null>(null);
   const [agreed, setAgreed] = useState(false);
-  const afresh = () => {
-    setSecret(newSecret());
-    setPhone(null);
-    setAgreed(false);
-  };
+  const afresh = () =>
+    change(() => {
+      setSecret(newSecret());
+      setPhone(null);
+      setAgreed(false);
+    });
   if (agreed && phone) {
     return (
       <View title="Read and sign" onBack={afresh}>
@@ -144,8 +146,8 @@ export function LetIn({ home, onBack, onDone }: Leave & { home: Home }) {
         secret={secret}
         phone={phone?.key}
         number={phone?.number}
-        onFound={(key, number) => setPhone({ key, number })}
-        onYes={() => setAgreed(true)}
+        onFound={(key, number) => change(() => setPhone({ key, number }))}
+        onYes={() => change(() => setAgreed(true))}
         onNo={afresh}
       />
     </View>

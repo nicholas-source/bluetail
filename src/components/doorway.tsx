@@ -1,6 +1,7 @@
 "use client";
 
 import { useImperativeHandle, useRef, type Ref } from "react";
+import { BESIDE, load, shape } from "@/lib/picture";
 import { CoinRoller } from "./coin-roller";
 
 // The picture: a wall, one lit doorway, and today's money outside it. Each blue coin is 10¢ and each
@@ -20,7 +21,6 @@ export type DoorwayHandle = {
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const plate = (coins: number, shape: "wide" | "tall") => `/scene/${shape}-${coins}.avif`;
-const BESIDE = "(min-width: 60rem) and (min-aspect-ratio: 5/4)";
 
 export function Doorway({ coins, ref }: { coins: number | null; ref?: Ref<DoorwayHandle> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -31,9 +31,7 @@ export function Doorway({ coins, ref }: { coins: number | null; ref?: Ref<Doorwa
     const roll = () => (roller.current ??= new CoinRoller(canvas.current!));
     return {
       prepare: async (from) => {
-        const next = new Image();
-        next.src = plate(Math.max(0, from - 1), matchMedia(BESIDE).matches ? "wide" : "tall");
-        await Promise.allSettled([next.decode(), still() ? null : roll().load("roll", from - 1)]);
+        await Promise.allSettled([load(plate(Math.max(0, from - 1), shape())), still() ? null : roll().load("roll", from - 1)]);
       },
       leave: (from) => (still() ? roll().clear() : void roll().leave(from - 1)),
       refuse: () => void roll().stop(still()),

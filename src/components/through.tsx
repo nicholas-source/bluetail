@@ -26,7 +26,10 @@ export function Through(props: ComponentProps<typeof Link>) {
     const style = document.documentElement.style;
     style.setProperty("--door-x", at && page ? `${at.x - page.x}px` : "50%");
     style.setProperty("--door-y", at && page ? `${at.y - page.y}px` : "50%");
-    style.setProperty("--door-scale", at && page ? "14" : "1"); // no doorway in view, so nothing to go through: it only fades
+    // No doorway in view, so nothing to go through: one page fades out, and then the other fades in.
+    style.setProperty("--door-scale", at && page ? "14" : "1");
+    style.setProperty("--door-out", at && page ? "760ms" : "200ms");
+    style.setProperty("--door-in", at && page ? "440ms" : "180ms");
   };
   return <Link {...props} transitionTypes={["through"]} onNavigate={aim} />;
 }

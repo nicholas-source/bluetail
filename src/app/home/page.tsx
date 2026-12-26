@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Clock } from "@/components/clock";
 import { Room } from "@/components/room";
 import { Beyond, Through } from "@/components/through";
+import { Title } from "@/components/title";
 import { demoWallets, openWallet } from "@/lib/demo";
 import { ROOM, gold } from "@/lib/gold";
 import { near } from "@/lib/near";
@@ -39,11 +40,11 @@ export default async function HomeView() {
           <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
         </header>
         <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-          <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0">
+          <Title className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0">
             <Suspense fallback="This is what you couldn’t see.">
               <Took />
             </Suspense>
-          </h1>
+          </Title>
           <div className="relative z-10 mt-6 px-gutter beside:mt-8 beside:px-0">
             {money ? (
               <>
