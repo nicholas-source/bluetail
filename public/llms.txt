@@ -2,9 +2,17 @@
 
 > Whoever takes your phone gets today’s limit, and can’t see the rest.
 
-A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people who keep their savings on the phone they carry. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
+A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-Status: in development. The public page is open, with a real wallet and real USDT behind it. NEAR's own service refuses $50 and $0.30 from its phone, and lets out $0.10 an hour and $0.50 a day at most. A Mac's home key has set up a wallet through the live site, and an iPhone has paid from it. No Android phone has tried it, and making your own wallet isn't open to the public yet. It runs on NEAR's experimental beta, and nothing has been audited.
+## Who it's for
+
+People who keep their savings on the phone they carry, where someone might make them open it. A 21-year-old in Lagos said of the police who stopped him in March 2025: “I initially negotiated N100,000, but when they checked my phone and saw money in my [wallet] apps, they demanded more.” Three officers were detained over it (https://freedomonline.com.ng/alleged-extortion-three-police-officers-detained/).
+
+They ask for what they can see. Some wallets hide the rest behind a second PIN, but the owner knows the PIN and can be made to use it. A Bluetail phone can't show the rest, even for its owner: that takes the home key, and it stays at home.
+
+## Status
+
+In development. The public page is open, with a real wallet and real USDT behind it. NEAR's own service refuses $50 and $0.30 from its phone, and lets out $0.10 an hour and $0.50 a day at most. A Mac's home key has set up a wallet through the live site, and an iPhone has paid from it. No Android phone has tried it, and making your own wallet isn't open to the public yet. It runs on NEAR's experimental beta, and nothing has been audited.
 
 ## How it works
 
@@ -16,5 +24,5 @@ Status: in development. The public page is open, with a real wallet and real USD
 
 ## Pages
 
-- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $0.30 or $0.10. How it works is below it.
+- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $0.30 or $0.10. Who it's for and how it works are below it.
 - [At home](/home): what that phone never shows.
