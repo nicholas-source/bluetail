@@ -239,3 +239,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** The same story with parts left out: the source would still tell the rest. A robbery told in detail: frightening, and we don't sell fear. Only our own words, with no source: a claim about people that nobody could check.
 **Consequences:** Replaces the story in D-030. The rest of that decision stands. The habit is about bank apps, so the README also says why a wallet needs this more: a bank can set a limit on your account, and on BNB Chain there's no bank to do it.
 **Evidence:** `src/components/how.tsx`, C-10 to C-17 in [EVIDENCE.md](EVIDENCE.md)
+
+## D-033 · The first page ends with a footer · 2026-12-26 · accepted
+
+**Context:** The first page stopped after "What's true today". Someone who had read that far had one way on, back to the robbery, and no way to a section they'd passed.
+**Decision:** A footer with the claim, a link to each section and to what's at home, what it's built on, and that nobody has audited it. The logo stands on the page's last line, as the doorway in the picture stands on its floor. It's on the first page only.
+**Alternatives:** The same footer everywhere: the phone's screens are an app and need the room, and the page at home ends at its own floor. Links to the code and to X: they'll be added when both are public.
+**Consequences:** Every link in it goes somewhere real, and a check follows each one.
+**Evidence:** `src/components/footer.tsx`

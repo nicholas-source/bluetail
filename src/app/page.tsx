@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/logo";
 import { Doorway } from "@/components/doorway";
+import { Footer } from "@/components/footer";
 import { How } from "@/components/how";
 import { RobThisPhone } from "@/components/rob-this-phone";
 import { Beyond } from "@/components/through";
@@ -43,7 +44,12 @@ export default async function RobPage() {
           </div>
         </main>
       </Beyond>
-      {open && <How />}
+      {open && (
+        <>
+          <How />
+          <Footer />
+        </>
+      )}
     </>
   );
 }

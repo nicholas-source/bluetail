@@ -8,7 +8,7 @@ A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can s
 
 People who keep their savings in USDT, on the phone they carry.
 
-Keeping money off that phone is already a habit. Three in ten Brazilians leave the phone with their bank apps at home, and go out with a cheap one, known as the robber's phone. That's an estimate by the Brazilian Public Security Forum, reported by AFP in September 2026 (https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144).
+Keeping money off that phone is already a habit. An estimated three in ten Brazilians keep a cheap second phone, known as the robber's phone. The estimate is from the Brazilian Public Security Forum, reported by AFP in September 2026 (https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144).
 
 An ordinary wallet shows everything and can send everything, so it's one to leave at home. A Bluetail phone shows today's limit and can't send more, so it's one to carry. Some wallets hide the rest behind a second PIN, but the owner knows the PIN and can be made to use it. A Bluetail phone can't show the rest, even for its owner: that takes the home key, and it stays at home.
 
@@ -21,7 +21,7 @@ In development. The public page is open, with a real wallet and real USDT behind
 - The phone signs with its own key. That key can send up to today's limit, and do nothing else.
 - Our server passes the payment on exactly as signed. NEAR refuses it if anything was changed.
 - NEAR checks the key and the limit every time. The rest of the money is in a confidential balance there.
-- On BNB Chain the payment comes from NEAR's bridge, which pays many people. Nothing on BscScan leads back to the savings. Someone who sees money go in and come out can still guess from the time and the amount.
+- On BNB Chain the payment comes from NEAR's bridge, which pays many people. On BscScan, the payment doesn't lead back to the savings. Someone who sees money go in and come out can still guess from the time and the amount.
 - The owner sets the limit with a key kept on a computer at home. That key was never on the phone.
 
 ## Pages

@@ -1322,6 +1322,75 @@
     }
   }
 
+  /* The page ends outside again, on the picture's blue. */
+  .foot {
+    display: grid;
+    gap: 3rem;
+    overflow: clip;
+    padding: clamp(3rem, 2rem + 4vw, 6rem) var(--spacing-gutter) 0;
+    background: var(--color-sky);
+
+    /* Today's blue is too close to this one. */
+    & :focus-visible {
+      outline-color: var(--color-text);
+    }
+  }
+
+  .foot-thesis {
+    max-width: 26rem;
+    margin-top: 0.75rem;
+    font-family: var(--font-display);
+    font-size: var(--text-said);
+    font-weight: 500;
+    line-height: var(--text-said--line-height);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .foot-ways {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  .foot-what {
+    max-width: 26rem;
+    text-wrap: pretty;
+  }
+
+  /* Its door and coin stand on the page's last line. */
+  .foot-mark {
+    overflow: visible; /* the coin touches the edge of its drawing */
+    width: auto;
+    height: 9rem;
+  }
+
+  @media (min-width: 60rem) {
+    .foot {
+      grid-template: "claim ways" auto "what mark" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      gap: 4rem;
+    }
+
+    .foot-claim {
+      grid-area: claim;
+    }
+
+    .foot-ways {
+      grid-area: ways;
+    }
+
+    .foot-what {
+      grid-area: what;
+      padding-bottom: 3rem;
+      align-self: end;
+    }
+
+    .foot-mark {
+      grid-area: mark;
+      height: clamp(12rem, 18vw, 20rem);
+    }
+  }
+
   .waiting,
   form[data-pressed] .button-main::before {
     content: "";

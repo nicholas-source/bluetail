@@ -18,13 +18,13 @@ export function How() {
           <h2 id="how-who">A second phone, just for robbers</h2>
           <div>
             <p className="night-said">
-              Three in ten Brazilians <strong>leave the phone with their bank apps at home</strong>, and go out with a cheap one.
+              An estimated three in ten Brazilians <strong>keep a cheap second phone</strong>, known as the robber’s phone.
             </p>
             <p className="mt-4 text-pretty">
-              It even has a name: <i lang="pt-BR">celular do ladrão</i>, the robber’s phone.
+              In Portuguese it’s <i lang="pt-BR">celular do ladrão</i>. A software developer in Rio takes his out with him. The phone with all his bank apps on it stays at home.
             </p>
             <p className="night-source">
-              An estimate by the Brazilian Public Security Forum.{" "}
+              The estimate is from the Brazilian Public Security Forum.{" "}
               <a href={REPORT} className="inline-block underline underline-offset-4">
                 AFP, September 2026
               </a>
@@ -48,7 +48,7 @@ export function How() {
         </div>
       </section>
 
-      <section aria-labelledby="how-no" className="how bg-surface">
+      <section id="no" aria-labelledby="how-no" className="how bg-surface">
         <h2 id="how-no">Who said no?</h2>
         <p className="how-lede">NEAR did. This page only asks, and so does the phone.</p>
         <ol className="stops">
@@ -68,7 +68,7 @@ export function How() {
         <p className="how-note">The owner sets the limit at home, with a key that was never on the phone.</p>
       </section>
 
-      <section aria-labelledby="how-two" className="how bg-sky">
+      <section id="two" aria-labelledby="how-two" className="how bg-sky">
         <h2 id="how-two">Why not use two wallets?</h2>
         <p className="how-lede">A small one on the phone and the savings in another. On BNB Chain, anyone can follow the one to the other.</p>
         <div className="trails">
@@ -88,7 +88,7 @@ export function How() {
         </p>
       </section>
 
-      <section aria-labelledby="how-true" className="how bg-surface">
+      <section id="true" aria-labelledby="how-true" className="how bg-surface">
         <h2 id="how-true">What’s true today</h2>
         <div className="mt-8 grid gap-10 beside:grid-cols-2 beside:gap-16">
           <Facts name="Works now">

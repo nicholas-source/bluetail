@@ -27,7 +27,7 @@ The demo phone's key is public on purpose. Your own browser signs with it, so a 
 
 People who keep their savings in USDT, on the phone they carry.
 
-Keeping money off that phone is already a habit. Three in ten Brazilians leave the phone with their bank apps at home, and go out with a cheap one. It even has a name: _celular do ladrão_, the robber's phone ([AFP, September 2026](https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144)). [A Datafolha survey](https://www.bandab.com.br/nacional/3-em-cada-10-brasileiros-deixam-em-casa-o-celular-com-aplicativo-de-banco-aponta-datafolha/) found the same share in 2024. One of them is a software developer in Rio, who started after robbers drained his bank apps.
+Keeping money off that phone is already a habit. An estimated three in ten Brazilians keep a cheap second phone, known as the robber's phone, _celular do ladrão_ ([AFP, September 2026](https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144)). [A Datafolha survey](https://www.bandab.com.br/nacional/3-em-cada-10-brasileiros-deixam-em-casa-o-celular-com-aplicativo-de-banco-aponta-datafolha/) found in 2024 that three in ten people with bank apps leave that phone at home, or somewhere else safe. A software developer in Rio told AFP he does both, since robbers drained his bank apps.
 
 It happens with crypto too. In London, a mugger made someone unlock their phone with a fingerprint and took £28,700, some of it in crypto ([The Block, May 2022](https://www.theblock.co/news/regulation/2022-05-08-crypto-muggers-in-london-target-digital-investors-by-taking-phones-report-145696)).
 
