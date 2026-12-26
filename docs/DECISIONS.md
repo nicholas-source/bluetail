@@ -209,3 +209,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A page of its own: one more click, at the moment the question comes up. Words beside the robbery: they'd be in the way of it.
 **Consequences:** Every line there is a public claim, so each one needs a row in `docs/EVIDENCE.md`.
 **Evidence:** `src/components/how.tsx`
+
+## D-029 · A press counts from the moment the button can be seen · 2026-12-26 · accepted
+
+**Context:** The page is on screen up to a second before its code is, and up to two on a slow phone. A press in that time loaded the page again: nothing was asked for, and nothing said so. An amount chosen in that time wasn't noticed either. And a page loaded again half way through a $50 try went on "Checking" for three minutes, then said "Unclear".
+**Decision:** A few lines in the page itself keep an early press and show it on the button. The page's code then carries it out, once, for the amount that was chosen. After a lost answer the same payment is still repeated under the same key, and a refusal of the repeat still settles nothing, with one exception: when it's more than NEAR lets this phone send at once. Every try meets that same rule, so the lost one can't have gone through either.
+**Alternatives:** A button that stays off until the code is there: the first thing a visitor meets would be a button that doesn't work. React's own way of keeping early presses: it shows nothing while it waits, and it would be a second way to start a payment.
+**Consequences:** An early press for $0.10 takes real money, like any other. One on "Send it to my own address" is still lost.
+**Evidence:** `src/lib/take.test.ts`

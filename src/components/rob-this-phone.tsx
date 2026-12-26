@@ -48,6 +48,7 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
   const [state, setState] = useState<TakeState | null>(null);
   const [amount, setAmount] = useState(AMOUNTS[0]!);
   const [ownAddress, setOwnAddress] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const doorway = useRef<DoorwayHandle>(null);
   const address = useRef<HTMLInputElement>(null);
   const answer = useRef<HTMLDivElement>(null);
@@ -99,7 +100,13 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
     const mine = ++visit.current;
     const first = setTimeout(() => {
       void refresh();
-      void resume(drawer, tell, pauseWhile(() => mine === visit.current));
+      // The page is on screen before this code is. What was chosen and pressed in between still counts.
+      const { dataset, elements } = form.current!;
+      const pressed = dataset.pressed !== undefined;
+      delete dataset.pressed;
+      flushSync(() => setAmount((elements.namedItem(`${id}-amount`) as RadioNodeList).value));
+      if (drawer.load()) void resume(drawer, tell, pauseWhile(() => mine === visit.current));
+      else if (pressed) form.current!.requestSubmit();
     });
     const timer = setInterval(() => void refresh(), POLL);
     const look = () => void refresh();
@@ -110,7 +117,7 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [tell]);
+  }, [tell, id]);
 
   // On a short screen the answer is below the button, out of sight. Bring it up as soon as money is asked for.
   // Once for each answer: coming back from home shows the page from its top.
@@ -138,15 +145,18 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
       return;
     }
     const mine = visit.current;
-    void take(amount, recipient, drawer, tell, pauseWhile(() => mine === visit.current));
+    const tooMuch = today !== null && parseUsdt(amount)! > parseUsdt(today.each)!;
+    void take(amount, recipient, drawer, tell, pauseWhile(() => mine === visit.current), tooMuch);
   }
 
   return (
     <>
       <Doorway ref={doorway} coins={coins} />
       <form
+        ref={form}
         onSubmit={submit}
         noValidate
+        suppressHydrationWarning // layout.tsx marks it when it's pressed too early
         aria-label="This phone"
         className="relative z-10 mt-auto rounded-t-panel bg-surface px-gutter pt-5 pb-foot shadow-sheet beside:mt-8 beside:rounded-panel beside:p-7 beside:shadow-panel"
       >

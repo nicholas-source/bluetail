@@ -345,7 +345,8 @@
     }
 
     /* Working: still clearly the button, but flat, because pressing it does nothing. */
-    &[aria-busy="true"] {
+    &[aria-busy="true"],
+    form[data-pressed] & {
       box-shadow: none;
       cursor: progress;
     }
@@ -1179,7 +1180,9 @@
     }
   }
 
-  .waiting {
+  .waiting,
+  form[data-pressed] .button-main::before {
+    content: "";
     width: 1.125rem;
     height: 1.125rem;
     border-radius: 50%;

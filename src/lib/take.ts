@@ -24,7 +24,17 @@ export type TakeState =
 /** The phone paying. `clockError` is how far its clock is from our server's, in milliseconds. */
 export type Picked = { phone: { walletId: string; grantId: string; payTo: string }; key: PhoneKey; clockError: number };
 export type PickUp = () => Promise<Picked>;
-export type Pending = { walletId: string; grantId: string; key: string; body: string; amount: string; own: boolean; id?: string };
+export type Pending = {
+  walletId: string;
+  grantId: string;
+  key: string;
+  body: string;
+  amount: string;
+  own: boolean;
+  /** More than this phone may ever send at once, so NEAR refuses every try of it alike. */
+  tooMuch: boolean;
+  id?: string;
+};
 export type Drawer = { load: () => Pending | null; save: (pending: Pending | null) => void };
 type Tell = (state: TakeState) => void;
 
@@ -47,11 +57,11 @@ async function demoPhone(): Promise<Picked & { phone: DemoPhone }> {
 }
 
 /** On the public page. With no address of the visitor's own, the money goes to ours. */
-export async function take(amount: string, recipient: string | null, drawer: Drawer, tell: Tell, pause = wait): Promise<void> {
+export async function take(amount: string, recipient: string | null, drawer: Drawer, tell: Tell, pause = wait, tooMuch = false): Promise<void> {
   tell({ at: "asking", amount });
   const picked = await demoPhone().catch(() => null);
   if (!picked) return tell({ at: "not_sent", amount });
-  await start(amount, recipient ?? picked.phone.recipient, recipient !== null, picked, demoPhone, drawer, tell, pause);
+  await start({ amount, recipient: recipient ?? picked.phone.recipient, own: recipient !== null, tooMuch }, picked, demoPhone, drawer, tell, pause);
 }
 
 /** From an owner's phone. */
@@ -59,10 +69,12 @@ export async function pay(amount: string, recipient: string, pickUp: PickUp, dra
   tell({ at: "asking", amount });
   const picked = await pickUp().catch(() => null);
   if (!picked) return tell({ at: "not_sent", amount });
-  await start(amount, recipient, true, picked, pickUp, drawer, tell, pause);
+  await start({ amount, recipient, own: true, tooMuch: false }, picked, pickUp, drawer, tell, pause);
 }
 
-async function start(amount: string, recipient: string, own: boolean, picked: Picked, pickUp: PickUp, drawer: Drawer, tell: Tell, pause: typeof wait) {
+type Asked = Pick<Pending, "amount" | "own" | "tooMuch"> & { recipient: string };
+
+async function start({ amount, recipient, own, tooMuch }: Asked, picked: Picked, pickUp: PickUp, drawer: Drawer, tell: Tell, pause: typeof wait) {
   // One at a time: a second press, or another tab, joins the payment on its way. Nothing may wait
   // between this line and the save, or two presses could both get past it.
   if (drawer.load()) return resume(drawer, tell, pause, pickUp);
@@ -74,7 +86,7 @@ async function start(amount: string, recipient: string, own: boolean, picked: Pi
     recipient,
     async: true,
   });
-  const pending: Pending = { walletId, grantId, key: crypto.randomUUID(), body, amount, own };
+  const pending: Pending = { walletId, grantId, key: crypto.randomUUID(), body, amount, own, tooMuch };
   drawer.save(pending);
   await send(pending, picked, pickUp, drawer, tell, pause);
 }
@@ -94,11 +106,13 @@ async function send(pending: Pending, picked: Picked | null, pickUp: PickUp, dra
     picked ??= await pickUp().catch(() => null);
     const answer = picked && (await ask(pending, picked));
     if (answer?.result === "sent") return follow({ ...pending, id: answer.id }, drawer, tell, pause);
-    if (answer && answer.result !== "unknown" && !unsure) {
+    // Every try of too much meets the same rule, so a refusal of this one goes for the lost one too.
+    const settled = !unsure || (pending.tooMuch && answer?.result === "refused");
+    if (answer && answer.result !== "unknown" && settled) {
       forget(pending, drawer);
       return tell({ at: answer.result, amount });
     }
-    // Once an answer is lost, no refusal of the repeat settles it: the first one may still be going
+    // Once an answer is lost, no other refusal of the repeat settles it: the first one may still be going
     // through. NEAR can look a payment up by its key, but finding nothing proves nothing.
     // https://docs.near-intents.org/integration/agent-api/status-and-errors
     unsure = true;

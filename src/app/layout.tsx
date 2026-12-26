@@ -21,10 +21,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: site.themeColor };
 
+// A page is on screen before its code is. A press in between is marked on its form, which shows it and carries it out
+// once it can. Without this the browser would load the page again, and nothing would be asked for.
+const KEEP_EARLY_PRESS = `addEventListener("submit",e=>{if(!e.defaultPrevented){e.preventDefault();e.target.dataset.pressed=""}})`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${funnel.variable} ${hanken.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <script dangerouslySetInnerHTML={{ __html: KEEP_EARLY_PRESS }} />
+        {children}
+      </body>
     </html>
   );
 }

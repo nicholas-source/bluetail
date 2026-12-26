@@ -100,6 +100,34 @@ describe("taking money", () => {
     expect(sent.length).toBeLessThan(12);
   });
 
+  // Every try is judged by the same rule, so if NEAR refuses this much now, it can't have let the lost one through.
+  it("believes a refused repeat when it's more than this phone may ever send at once", async () => {
+    script([lost, { result: "refused" }]);
+    await take("50", null, drawer, tell, noWait, true);
+    expect(told.map(({ at }) => at)).toEqual(["asking", "checking", "refused"]);
+    expect(sent).toHaveLength(2);
+    expect(drawer.load()).toBeNull();
+  });
+
+  it("believes it after a reload too", async () => {
+    script([lost]);
+    await take("50", null, drawer, tell, async () => Promise.reject(new Error("the tab closed")), true).catch(() => {});
+    script([{ result: "refused" }]);
+    await resume(drawer, tell, noWait);
+    expect(told.at(-1)).toEqual({ at: "refused", amount: "50" });
+    expect(new Set(sent.map(({ key }) => key)).size).toBe(1);
+  });
+
+  it("believes nothing else about that repeat, and follows it if NEAR took it after all", async () => {
+    script([lost, { result: "not_sent" }]);
+    await take("50", null, drawer, tell, noWait, true);
+    expect(told.at(-1)).toEqual({ at: "unclear", amount: "50" });
+
+    script([lost, { result: "sent", id: "op_1" }], [{ state: "arrived", tx: null, got: null }]);
+    await take("50", null, drawer, tell, noWait, true);
+    expect(told.at(-1)).toMatchObject({ at: "arrived", amount: "50" });
+  });
+
   it("finds a payment by its key when its answer was lost", async () => {
     found = "op_1";
     script([lost, { result: "not_sent" }], [{ state: "failed", money: "unmoved" }]);
@@ -136,7 +164,7 @@ describe("taking money", () => {
 
   it("leaves a newer payment saved when an older one ends late", async () => {
     script([{ result: "sent", id: "op_1" }], [{ state: "sent" }, { state: "arrived", tx: null, got: null }]);
-    const newer: Pending = { walletId: WALLET, grantId: "grant_1", key: "newer", body: "{}", amount: "0.10", own: false };
+    const newer: Pending = { walletId: WALLET, grantId: "grant_1", key: "newer", body: "{}", amount: "0.10", own: false, tooMuch: false };
     await take("0.10", null, drawer, tell, async () => drawer.save(newer));
     expect(told.at(-1)).toMatchObject({ at: "arrived" });
     expect(drawer.load()).toEqual(newer);
@@ -183,7 +211,7 @@ describe("paying from an owner's phone", () => {
   it("follows the payment on its way, from another tab or before a reload, instead of starting a second", async () => {
     script([{ result: "sent", id: "op_2" }], [{ state: "arrived", tx: null, got: null }]);
     const pickUp = await from("grant_1");
-    drawer.save({ walletId: WALLET, grantId: "grant_1", key: "first", body: "{}", amount: "1", own: true, id: "op_1" });
+    drawer.save({ walletId: WALLET, grantId: "grant_1", key: "first", body: "{}", amount: "1", own: true, tooMuch: false, id: "op_1" });
     await pay("2", ADDRESS, pickUp, drawer, tell, noWait);
     expect(sent).toEqual([]);
     expect(told.at(-1)).toMatchObject({ at: "arrived", amount: "1" });
