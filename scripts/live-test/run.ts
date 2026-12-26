@@ -11,6 +11,7 @@
 //   pnpm live-test pay 0.10 0x…             one payment, signed by the phone
 //   pnpm live-test rob 0x…                  ask for too much, then take everything the limit allows
 //   pnpm live-test forge                    is it the signature that NEAR checks? (moves nothing)
+//   pnpm live-test phone-limit              can the phone's key raise the limit? (moves nothing)
 //   pnpm live-test look                     what can a stranger find out?
 //   pnpm live-test receipts                 check each receipt against NEAR's public log
 //   pnpm live-test cancel-phone 0x…         end the phone's permission, then try to pay
@@ -21,6 +22,7 @@
 //   pnpm live-test home-limit 0.22          sign another limit
 //   pnpm live-test home-send 0.25 0x…       sign for one payment, see what the phone could do with it, send it
 //   pnpm live-test home-phone               let in a second phone in the first one's place, then cancel it
+import { createPrivateKey, randomBytes } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -325,6 +327,44 @@ async function forge() {
   await ask("The signature's other form", phone, { proof: otherForm });
 }
 
+/** Has the phone's key sign a limit of $50 in the home key's place. It goes straight to NEAR, past our server's own check. */
+async function phoneLimit() {
+  const { id } = wallet();
+  const { home } = state;
+  if (!home) throw new Error("This wallet has no home key.");
+  await phoneKey();
+  const privateKey = createPrivateKey({ key: state.phone!, format: "jwk" }).export({ format: "der", type: "pkcs8" }).toString("base64url");
+  const rules = async () => {
+    const { policy, revision } = await near().getPolicy(id);
+    if (!policy || revision === null) throw new Error("This wallet has no rules.");
+    return { limit: showUsdt(BigInt(policy.limits.daily?.[USDT] ?? 0)), revision };
+  };
+  const before = await rules();
+  say(`The limit is $${before.limit} a day, in version ${before.revision} of the rules. The phone's key signs for $50:`);
+
+  const fifty = parseUsdt("50")!;
+  for (const [what, credentialId] of [
+    ["Under the home key's name", home.credentialId],
+    ["Under a name of its own", randomBytes(32).toString("base64url")],
+  ] as const) {
+    const generated = await near().generateIntent({ type: "policy_update", agent_id: id, policy: limitPolicy({ daily: fifty, each: fifty }), expected_revision: before.revision });
+    const signed_data = sign({ ...home, credentialId, privateKey }, generated);
+    const answer = await near()
+      .submitIntent({ type: "policy_update", correlation_id: generated.correlation_id, signed_data })
+      .then(
+        async () => `TAKEN, then ${(await settled(generated.correlation_id)).status}`,
+        (error: unknown) => (error instanceof AgentApiError ? `${error.status} ${error.code}. ${error.detail ?? error.title}` : String(error)),
+      );
+    record(`phone-limit: ${what}`, answer);
+    say(`${what}: ${answer}`);
+  }
+
+  const after = await rules();
+  record("phone-limit: rules after", after);
+  say(`Afterwards the limit is $${after.limit} a day, in version ${after.revision}.`);
+  if (after.limit !== before.limit || after.revision !== before.revision) throw new Error("The rules changed.");
+}
+
 async function bnbChain(method: string, params: unknown[]) {
   const response = await fetch("https://bsc-dataseed.bnbchain.org", {
     method: "POST",
@@ -508,6 +548,7 @@ const commands: Record<string, () => Promise<unknown>> = {
   pay: () => pay(rest[0] ?? "", rest[1] ?? ""),
   rob: () => rob(rest[0] ?? ""),
   forge,
+  "phone-limit": phoneLimit,
   look,
   receipts,
   "cancel-phone": () => cancelPhone(rest[0] ?? ""),
