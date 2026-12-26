@@ -193,3 +193,19 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A coin with a doorway cut in it: clean, but it says nothing about inside and outside, and looks like a keyhole. An arch whose end has come off as a coin: closest to the name's story, but it reads as an "n" or an "r". A drawn lizard: no, the name isn't the product.
 **Consequences:** The same mark is on every page, the phone's own screens included. It is the same for everyone, so it hints at nothing about a wallet. No gold in it, because gold is money at home. The tab icon is placed so the door's sides fall on whole pixels at 16 and 32.
 **Evidence:** `src/components/logo.tsx`, `src/app/icon.svg`
+
+## D-027 · From ten dollars on, a coin at home is worth $1 · 2026-12-26 · accepted
+
+**Context:** Under ten dollars the reveal was the doorway from inside (D-025). From ten dollars on it was another picture, an empty room seen from above, and the way back only faded.
+**Decision:** The doorway at every sum. Under $10 a gold coin is 10¢ and a stack is $1. From $10 a coin is $1 and a stack is $10, and each coin says so. What's smaller than one coin isn't drawn, and the page says that. From $100 the room is full: nine stacks, and the page says the rest isn't drawn.
+**Alternatives:** More stacks in the same room: forty of them hide the doorway, and nobody counts forty. Coins of 10¢ and $1 together: adds up exactly, but two sizes of money in one picture have to be explained.
+**Consequences:** Replaces the second half of D-025, and the room from above (D-014) is gone with its 48 pictures. A wallet that passes $10 shows fewer coins than just before, each worth ten times as much.
+**Evidence:** `src/lib/gold.test.ts`
+
+## D-028 · The first page explains itself, below the robbery · 2026-12-26 · accepted
+
+**Context:** A visitor was refused, and nothing on the page said who refused, why the rest stays hidden, or what isn't ready. All of that was only in the README.
+**Decision:** Three short sections under the first screen: who said no, why two ordinary wallets don't do this, and what's true today, with the limits as plainly as the parts that work. The first screen is unchanged, except for one link down.
+**Alternatives:** A page of its own: one more click, at the moment the question comes up. Words beside the robbery: they'd be in the way of it.
+**Consequences:** Every line there is a public claim, so each one needs a row in `docs/EVIDENCE.md`.
+**Evidence:** `src/components/how.tsx`

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { change } from "@/lib/change";
-import { ROOM, gold } from "@/lib/gold";
+import { gold, goldInWords } from "@/lib/gold";
 import type { Home } from "@/lib/home";
 import { HomeKeyError, askHomeKey } from "@/lib/home-key";
 import { Refusal, askQuestion, homeDrawer, lockHome, openHome, readHome } from "@/lib/own-home";
@@ -161,7 +161,7 @@ function Opened({ home, stale, onLock, onChanged }: { home: Home; stale: boolean
           </p>
           <p className="mt-3 max-w-note text-pretty">
             {stale ? "NEAR isn’t answering. This is from " : "Read from NEAR at "}
-            <time dateTime={home.readAt}>{clock(home.readAt)}</time>.{money.full && ` The room holds ${ROOM} stacks of $1.00, and the rest isn’t drawn.`}
+            <time dateTime={home.readAt}>{clock(home.readAt)}</time>.{money.full && ` ${goldInWords(money)}`}
           </p>
         </div>
         <Room money={money} />

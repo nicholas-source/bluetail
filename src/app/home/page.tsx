@@ -7,7 +7,7 @@ import { Room } from "@/components/room";
 import { Beyond, Through } from "@/components/through";
 import { Title } from "@/components/title";
 import { demoWallets, openWallet } from "@/lib/demo";
-import { ROOM, gold } from "@/lib/gold";
+import { gold, goldInWords } from "@/lib/gold";
 import { near } from "@/lib/near";
 import site from "@/lib/site.json";
 import { USDT, showUsdt } from "@/lib/usdt";
@@ -67,8 +67,7 @@ export default async function HomeView() {
           <div className="on-picture relative z-10 mt-auto bg-room-surface px-gutter pt-5 pb-foot beside:mt-10 beside:bg-transparent beside:p-0">
             {money && read && (
               <p className="mb-4 max-w-note text-pretty">
-                {money.full ? `The room holds ${ROOM} stacks of $1.00. The rest isn’t drawn.` : money.stacks ? "Each stack is $1.00 and each loose coin is 10¢." : "Each coin is 10¢."}
-                {!money.exact && !money.full && " Less than 10¢ isn’t drawn."} This is the owner’s view, open to everyone for this one wallet.
+                {goldInWords(money)} This is the owner’s view, open to everyone for this one wallet.
                 <span className="block">
                   Read from NEAR at <Clock iso={read.readAt} />.
                 </span>

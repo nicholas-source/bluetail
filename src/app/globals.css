@@ -21,7 +21,7 @@
   --text-total--letter-spacing: -0.03em;
   --text-h2: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
   --text-h2--line-height: 1.2;
-  --text-lede: 1.0625rem;
+  --text-lede: clamp(1.0625rem, 0.95rem + 0.35vw, 1.25rem);
   --text-lede--line-height: 1.5;
   --text-body: 1rem;
   --text-body--line-height: 1.5;
@@ -180,6 +180,15 @@
     display: contents;
   }
 
+  /* A trace of grain, too faint to see as grain. A wall this plain shows every step a compressed picture is made of, and this hides them. */
+  .picture picture::after {
+    content: "";
+    position: absolute;
+    inset: -90% 0 -30%;
+    background: url("/grain.png") 0 0 / 6rem;
+    pointer-events: none;
+  }
+
   .picture img,
   .picture canvas {
     position: absolute;
@@ -218,50 +227,35 @@
       --oy: calc(54% - 430 * var(--u));
     }
 
+    .picture picture::after {
+      inset: 0;
+    }
+
     .picture-plate {
       left: calc(var(--ox) - 700 * var(--u));
       width: calc(1700 * var(--u));
     }
   }
 
-  /* The room at home: the same units, another view. Used on the owner's page and nowhere near a phone. */
+  /* The room at home: the same units and the same doorway, from inside. Used on the owner's page and nowhere near a phone. */
   .picture-home {
-    height: calc(790 * var(--u));
-    --u: calc(100vw / 760);
-    --ox: calc(50% - 450 * var(--u));
-    --oy: calc(100% - 905 * var(--u));
-  }
-
-  /* Up to nine coins, side by side. A narrow page shows them a little smaller, so none is cut off. */
-  .picture-loose {
-    left: calc(50% - 365 * var(--u));
-    top: calc(var(--oy) + 781 * var(--u));
-    width: calc(730 * var(--u));
-    height: calc(108 * var(--u));
-  }
-
-  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
-    .picture-home {
-      height: auto;
-      --u: min(0.0729vw, 0.118vh);
-      --ox: calc(100% - 880 * var(--u));
-      --oy: calc(52% - 522 * var(--u));
-    }
-
-    .picture-loose {
-      left: calc(var(--ox) + 10 * var(--u));
-      top: calc(var(--oy) + 770 * var(--u));
-      width: calc(880 * var(--u));
-      height: calc(130 * var(--u));
-    }
-  }
-
-  /* Under ten dollars: the first page's doorway from inside, close enough for one stack to fill the picture. */
-  .picture-in {
     height: calc(900 * var(--u));
     --u: calc(100vw / 880);
     --ox: calc(50% - 455 * var(--u));
     --oy: calc(100% - 985 * var(--u));
+
+    & .picture-door {
+      left: calc(var(--ox) + 470 * var(--u));
+      top: calc(var(--oy) + 265 * var(--u));
+    }
+  }
+
+  /* Up to nine coins, side by side, in front of the stacks. */
+  .picture-loose {
+    left: calc(var(--ox) - 10 * var(--u));
+    top: calc(var(--oy) + 560 * var(--u));
+    width: calc(920 * var(--u));
+    height: calc(440 * var(--u));
   }
 
   /* The same room while a wallet is being made: only its doorway shows above the sheet. */
@@ -272,22 +266,10 @@
     --oy: calc(100% - 560 * var(--u));
   }
 
-  :is(.picture-in, .picture-inside) .picture-plate {
+  :is(.picture-home, .picture-inside) .picture-plate {
     left: calc(var(--ox) - 60 * var(--u));
     top: calc(var(--oy) - 400 * var(--u));
     width: calc(1020 * var(--u));
-  }
-
-  .picture-in .picture-door {
-    left: calc(var(--ox) + 470 * var(--u));
-    top: calc(var(--oy) + 265 * var(--u));
-  }
-
-  .picture-in .picture-loose {
-    left: calc(var(--ox) - 10 * var(--u));
-    top: calc(var(--oy) + 560 * var(--u));
-    width: calc(920 * var(--u));
-    height: calc(440 * var(--u));
   }
 
   /* A tall page shows more wall and floor than the picture has, so its ends fade into the page. */
@@ -296,7 +278,7 @@
   }
 
   @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
-    .picture-in,
+    .picture-home,
     .picture-inside {
       height: auto;
       --ox: calc(100% - 888 * var(--u));
@@ -304,7 +286,7 @@
       --oy: calc(52% - 540 * var(--u));
     }
 
-    :is(.picture-in, .picture-inside) .picture-plate {
+    :is(.picture-home, .picture-inside) .picture-plate {
       left: calc(var(--ox) - 700 * var(--u));
       width: calc(1700 * var(--u));
       mask-image: linear-gradient(to right, transparent, #000 12%); /* a very wide page shows more wall than the picture has */
@@ -546,6 +528,12 @@
     padding-block: 0.5rem;
   }
 
+  /* A step is a few short lines, so they're set to be read from a chair. */
+  .step[data-now] > div:last-child {
+    font-size: var(--text-lede);
+    line-height: var(--text-lede--line-height);
+  }
+
   .step {
     padding-block: 1rem;
 
@@ -617,7 +605,11 @@
     gap: 1.25rem;
 
     @media (min-width: 30rem) {
-      grid-template-columns: 11.5rem 1fr;
+      grid-template-columns: minmax(11.5rem, 15rem) minmax(9rem, 1fr);
+
+      & .pair-status {
+        grid-column: 1 / -1;
+      }
     }
   }
 
@@ -735,6 +727,50 @@
     white-space: nowrap;
   }
 
+  /* On Send: the same coin, in whatever room is left under the address. With too little, it isn't drawn. */
+  .coin-after {
+    position: relative;
+    flex: 1;
+    min-height: 1.5rem;
+
+    /* Laid over the room, not in it: Chrome measures a stretched container before it's stretched. */
+    & > div {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template: 100% / 100%;
+      container-type: size;
+    }
+
+    & .coin {
+      --coin: min(132cqh, 118cqw, 22rem);
+      grid-template-rows: 100%;
+      min-height: 0;
+      filter: drop-shadow(0 0.5rem 0.75rem rgb(4 18 63 / 0.28));
+
+      @container (max-height: 8.5rem) {
+        display: none;
+      }
+    }
+
+    /* Its picture is taken against the sky, and there's no sky here. */
+    & img {
+      clip-path: circle(31.4%);
+    }
+
+    & svg {
+      z-index: 1; /* a clipped picture is painted over what isn't placed */
+    }
+
+    & .coin-figure {
+      margin-block: 0;
+    }
+
+    & .coin-figure + p {
+      font-size: min(var(--text-small), 13cqi);
+    }
+  }
+
   .coin-small {
     width: 2.25rem;
     aspect-ratio: 1;
@@ -799,6 +835,12 @@
       border-color: var(--color-text);
       box-shadow: 0 1px 0 var(--color-text);
     }
+  }
+
+  .amount-phone {
+    margin-top: 0;
+    font-size: clamp(3rem, 2rem + 6vw, 4rem);
+    line-height: 1.15;
   }
 
   .field {
@@ -896,6 +938,244 @@
 
     @starting-style {
       opacity: 0;
+    }
+  }
+
+  /* Below the first screen: how it works, for whoever was just refused. */
+  .how {
+    position: relative;
+    padding: clamp(4rem, 2.5rem + 6vw, 8rem) var(--spacing-gutter);
+
+    & > * {
+      max-width: 82rem;
+    }
+
+    & h2 {
+      font-family: var(--font-display);
+      font-size: var(--text-display-wide);
+      font-weight: 600;
+      line-height: var(--text-display-wide--line-height);
+      letter-spacing: var(--text-display-wide--letter-spacing);
+      text-wrap: balance;
+    }
+  }
+
+  .how-lede,
+  .how-note {
+    max-width: 38rem;
+    text-wrap: pretty;
+  }
+
+  .how-lede {
+    margin-top: 1rem;
+    font-size: var(--text-h2);
+    line-height: 1.4;
+  }
+
+  .how-note {
+    margin-top: 2.5rem;
+    font-size: var(--text-lede);
+  }
+
+  /* Four stops on one floor. On a phone they stand one under the other, each on its own piece of it. */
+  .stops {
+    display: grid;
+    gap: 2rem;
+    margin-top: 3rem;
+  }
+
+  .stop {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 1.25rem;
+    align-items: end;
+  }
+
+  .stop-picture {
+    display: flex;
+    align-self: stretch;
+    align-items: end;
+    border-bottom: 3px solid var(--color-text);
+  }
+
+  .stop-drawing {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 8.5rem;
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .stops {
+      grid-template-columns: 1fr 1fr 1.5fr 1.1fr;
+      gap: 0;
+    }
+
+    .stop {
+      grid-template-columns: 1fr;
+      grid-template-rows: 15rem auto;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .stop-picture {
+      margin-right: 0;
+    }
+
+    .stop-drawing {
+      height: 100%;
+      max-height: none;
+    }
+
+    .stop-words {
+      padding-right: 2.5rem;
+    }
+  }
+
+  /* Who can be followed to whom. */
+  /* Its own width decides, counted in the reader's text size, so larger text gets the phone's layout. */
+  .trails {
+    display: grid;
+    margin-top: 2.5rem;
+    gap: 1.25rem;
+    container-type: inline-size;
+  }
+
+  .trail {
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+    padding: clamp(1.5rem, 1rem + 1.6vw, 2.5rem);
+  }
+
+  .trail-stops {
+    display: grid;
+    gap: 2.75rem;
+    margin-block: 1.75rem;
+
+    & li {
+      position: relative;
+      display: grid;
+      min-height: 3.75rem;
+      place-items: center;
+      border-radius: 999px;
+      padding-inline: 1.25rem;
+      font-size: var(--text-lede);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    & li:nth-child(1) {
+      background: var(--color-home);
+    }
+
+    & li:nth-child(2) {
+      background: var(--color-surface-tint);
+    }
+
+    & li:nth-child(3) {
+      box-shadow: inset 0 0 0 2px var(--color-text);
+    }
+
+    /* The way from one to the next. */
+    & li + li::before,
+    & li + li::after {
+      content: "";
+      position: absolute;
+      bottom: calc(100% + 0.5rem);
+      left: 50%;
+    }
+
+    & li + li::before {
+      width: 3px;
+      height: 1.75rem;
+      background: currentColor;
+      translate: -50% 0;
+    }
+
+    & li + li::after {
+      width: 0.75rem;
+      height: 0.75rem;
+      border: solid currentColor;
+      border-width: 0 3px 3px 0;
+      translate: -50% -1px;
+      rotate: 45deg;
+    }
+
+    /* Nothing to follow, and it says so. */
+    &[data-broken] li:nth-child(2)::before {
+      content: "No link on BscScan";
+      bottom: 100%;
+      width: max-content;
+      height: 2.75rem;
+      align-content: center;
+      background: none;
+      font-size: var(--text-small);
+    }
+
+    &[data-broken] li:nth-child(2)::after {
+      content: none;
+    }
+  }
+
+  .trail-words {
+    margin-top: 0.5rem;
+  }
+
+  /* Side by side on a laptop, and the two trails one above the other: the gap is where the arrow was. */
+  @container (min-width: 50rem) {
+    .trail {
+      display: grid;
+      grid-template: "name stops" auto "words stops" 1fr / 19rem 1fr;
+      column-gap: 3.5rem;
+    }
+
+    .trail-words {
+      grid-area: words;
+    }
+
+    .trail-stops {
+      grid-area: stops;
+      grid-template-columns: 1fr 1fr 1.25fr;
+      align-self: center;
+      gap: 6rem;
+      margin-block: 0;
+
+      & li {
+        min-height: 4.5rem;
+      }
+
+      & li + li::before {
+        inset: 50% calc(100% + 1rem) auto auto;
+        width: 4rem;
+        height: 3px;
+        translate: 0 -50%;
+      }
+
+      & li + li::after {
+        inset: 50% calc(100% + 1rem) auto auto;
+        translate: 0 -50%;
+        rotate: -45deg;
+      }
+
+      &[data-broken] li:nth-child(2)::before {
+        inset: 50% 100% auto auto;
+        width: 6rem;
+        height: auto;
+        padding-inline: 0.5rem;
+        line-height: 1.3;
+        text-wrap: balance;
+      }
+    }
+  }
+
+  .known {
+    margin-top: 1rem;
+    font-size: var(--text-lede);
+
+    & li {
+      border-top: 1px solid var(--color-divider);
+      padding-block: 1rem;
+      text-wrap: pretty;
     }
   }
 
