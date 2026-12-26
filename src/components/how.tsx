@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BESIDE } from "@/lib/picture";
 import site from "@/lib/site.json";
+import { AfterCode } from "./after-code";
 
 // What a visitor who was just refused asks next: who needs this, who said no, and what's true today.
 // The drawings stand on the same floor as the picture above them: the same doorway, and the same coin at
@@ -111,17 +112,13 @@ export function How() {
 /** What whoever holds the phone sees. */
 const Held = ({ name, screen, children }: { name: string; screen: "all" | "today"; children: ReactNode }) => (
   <div className="held">
-    <div className="held-phone">
-      {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
-      <img
-        src={`/how/${screen}-480.avif`}
-        srcSet={`/how/${screen}-480.avif 480w, /how/${screen}-654.avif 654w`}
-        sizes={`${BESIDE} 18vw, (min-width: 34rem) 15rem, 45vw`}
-        width={480}
-        height={991}
-        alt=""
-        loading="lazy"
-      />
+    <div className="held-phone" data-screen={screen}>
+      <AfterCode>
+        <picture>
+          <source media={BESIDE} srcSet={`/how/${screen}-480.avif 480w, /how/${screen}-654.avif 654w`} sizes="18vw" />
+          <img src={`/how/${screen}-480.avif`} width={480} height={991} alt="" loading="lazy" />
+        </picture>
+      </AfterCode>
     </div>
     <h3 className="font-display text-h2 font-bold">{name}</h3>
     <p className="text-pretty">{children}</p>

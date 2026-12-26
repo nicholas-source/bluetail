@@ -1061,6 +1061,11 @@
     overflow: hidden;
     border: 0.3125rem solid var(--color-night-edge);
     border-radius: 1.75rem;
+    background: var(--color-sky); /* until the picture is there */
+
+    &[data-screen="all"] {
+      background: var(--color-home);
+    }
 
     & img {
       width: 100%;
