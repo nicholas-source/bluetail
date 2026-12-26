@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { addressProblem } from "@/lib/address";
 import { ALLOWED, TOO_MUCH } from "@/lib/amounts";
@@ -253,16 +253,18 @@ function LeftToday({ today, stale }: { today: Today | null; stale: boolean }) {
   );
 }
 
-/** The visitor's own clock. The server doesn't know it, so the browser's answer wins. */
+const never = () => () => {};
+const clock = (iso: string, timeZone?: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
+
+/** The visitor's own clock. The server doesn't know it, so its page says UTC until the browser takes over. */
 function At({ word, iso }: { word: string; iso: string }) {
+  const time = useSyncExternalStore(never, () => clock(iso), () => `${clock(iso, "UTC")} UTC`);
   return (
     <>
       ,{" "}
       <span className="whitespace-nowrap">
         {word} at{" "}
-        <time dateTime={iso} suppressHydrationWarning>
-          {new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
-        </time>
+        <time dateTime={iso}>{time}</time>
       </span>
     </>
   );
