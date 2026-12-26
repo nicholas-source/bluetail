@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { Suspense } from "react";
+import { Logo } from "@/components/logo";
 import { Clock } from "@/components/clock";
 import { Room } from "@/components/room";
 import { Beyond, Through } from "@/components/through";
@@ -37,7 +38,7 @@ export default async function HomeView() {
     <Beyond>
       <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-linear-to-b from-room from-50% to-room-floor to-90% text-room-text beside:min-h-stage">
         <header className="on-picture relative z-10 px-gutter pt-4 beside:pt-8">
-          <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+          <Logo />
         </header>
         <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
           <Title className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Logo } from "@/components/logo";
 import { change } from "@/lib/change";
 import { CodeUsed, leavePhone, waitForHome } from "@/lib/introduce";
 import { drawer, pickUp, readLeft, type Wallet } from "@/lib/own-phone";
@@ -147,7 +148,7 @@ function Screen({ part = null, coin, children }: { part?: number | null; coin: R
   return (
     <>
       <header className="on-picture relative z-10 px-gutter pt-4">
-        <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+        <Logo />
       </header>
       <Coin part={part}>{coin}</Coin>
       <section className="sheet">{children}</section>

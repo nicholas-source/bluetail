@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Logo } from "@/components/logo";
 import { change } from "@/lib/change";
 import { ROOM, gold } from "@/lib/gold";
 import type { Home } from "@/lib/home";
 import { HomeKeyError, askHomeKey } from "@/lib/home-key";
 import { Refusal, askQuestion, homeDrawer, lockHome, openHome, readHome } from "@/lib/own-home";
-import site from "@/lib/site.json";
 import { showUsdt } from "@/lib/usdt";
 import { Room, loadRoom } from "../room";
 import { Title } from "../title";
@@ -116,7 +116,7 @@ export function YourHome() {
 
 const Header = ({ onLock }: { onLock?: () => void }) => (
   <header className="on-picture relative z-10 flex items-center justify-between px-gutter pt-4 beside:justify-start beside:gap-6 beside:pt-8">
-    <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+    <Logo />
     {onLock && (
       <button type="button" className="link -my-2 cursor-pointer" onClick={onLock}>
         Lock

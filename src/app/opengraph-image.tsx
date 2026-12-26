@@ -18,7 +18,13 @@ export default async function Image() {
         {/* eslint-disable-next-line jsx-a11y/alt-text */}
         <img src={`data:image/jpeg;base64,${doorway.toString("base64")}`} width={1200} height={630} style={{ position: "absolute" }} />
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 56, width: 660 }}>
-          <div style={{ fontSize: 34, letterSpacing: "-0.02em" }}>{site.name}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 40, letterSpacing: "-0.02em" }}>
+            <svg viewBox="6 3 52 58" width={45} height={50}>
+              <path d="M7 60V16.5a12.5 12.5 0 0 1 25 0v5.28A21.4 21.4 0 0 0 27.43 60Z" fill="#04123f" />
+              <circle cx="39" cy="42" r="18" fill="#0f46ff" />
+            </svg>
+            {site.name}
+          </div>
           <div style={{ fontSize: 60, lineHeight: 1.05, letterSpacing: "-0.035em", paddingBottom: 170 }}>{site.thesis}</div>
         </div>
       </div>

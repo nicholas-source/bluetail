@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Logo } from "@/components/logo";
 import { Closed } from "@/components/home/closed";
 import { Inside } from "@/components/home/inside";
 import { SetUp } from "@/components/home/set-up";
@@ -13,7 +14,7 @@ export default function SetUpPage() {
   return (
     <main className="home relative isolate flex min-h-svh flex-col overflow-clip beside:min-h-stage">
       <header className="on-picture relative z-10 px-gutter pt-4 beside:pt-8">
-        <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+        <Logo />
       </header>
       <Suspense fallback={<NotYet />}>
         <Open />

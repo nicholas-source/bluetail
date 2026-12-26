@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { Logo } from "@/components/logo";
 import { Doorway } from "@/components/doorway";
 import { RobThisPhone } from "@/components/rob-this-phone";
 import { Beyond } from "@/components/through";
@@ -26,10 +27,11 @@ export default async function RobPage() {
     <Beyond>
       <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
         <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
-          <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
-          {/* The whole sentence where there's room for it, and its first half on a phone. */}
+          <Logo />
+          {/* The whole sentence where there's room for it, and its first half on a phone, without the "A" on the narrowest. */}
           <p className="text-small font-semibold whitespace-nowrap">
-            {what}
+            <span className="max-[21.5rem]:hidden">{what.slice(0, 2)}</span>
+            {what.slice(2)}
             <span className="hidden beside:inline">, {how}</span>
           </p>
         </header>

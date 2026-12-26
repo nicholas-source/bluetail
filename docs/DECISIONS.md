@@ -185,3 +185,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** Under ten dollars, the money at home stands inside the first page's own doorway: the blue day outside, the sun through the arch, the stack in its light. Each arch shows the other page's colour, so going from one page to the other goes through it. The old page grows around its doorway until that colour fills the screen, then the new page is there. From ten dollars on, the room is seen from above, as before (D-014).
 **Alternatives:** Keeping more money in the public wallet so the room looks fuller: more to lose, and it hides the problem for every small wallet. A closer look at the empty floor: tried, and it had nothing to do with the first page.
 **Consequences:** 19 finished pictures, plus the loose coins laid in front of the stacks. A visitor loads one or two. With reduced motion on, or without a doorway in view, the pages fade. Set-up uses the same room.
+
+## D-026 · The logo is a dark doorway with today's coin outside it · 2026-12-26 · accepted
+
+**Context:** The name was plain text, and the browser tab still showed the framework's own icon.
+**Decision:** One drawing: a doorway you can't see into, and a blue coin on the same floor just outside it. Together they are the "b" of Bluetail. The door takes the colour of the text around it. The coin is always the blue of today's money.
+**Alternatives:** A coin with a doorway cut in it: clean, but it says nothing about inside and outside, and looks like a keyhole. An arch whose end has come off as a coin: closest to the name's story, but it reads as an "n" or an "r". A drawn lizard: no, the name isn't the product.
+**Consequences:** The same mark is on every page, the phone's own screens included. It is the same for everyone, so it hints at nothing about a wallet. No gold in it, because gold is money at home. The tab icon is placed so the door's sides fall on whole pixels at 16 and 32.
+**Evidence:** `src/components/logo.tsx`, `src/app/icon.svg`
