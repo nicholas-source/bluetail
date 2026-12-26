@@ -194,6 +194,13 @@
     height: calc(1400 * var(--u));
   }
 
+  /* A point in the doorway, above the coins. The way to the other page goes through it. */
+  .picture-door {
+    position: absolute;
+    left: calc(var(--ox) + 525 * var(--u));
+    top: calc(var(--oy) + 245 * var(--u));
+  }
+
   .picture-coin {
     left: calc(var(--ox) - 40 * var(--u));
     top: calc(var(--oy) + 120 * var(--u));
@@ -249,9 +256,59 @@
     }
   }
 
+  /* Under ten dollars: the first page's doorway from inside, close enough for one stack to fill the picture. */
+  .picture-in {
+    height: calc(900 * var(--u));
+    --u: calc(100vw / 880);
+    --ox: calc(50% - 455 * var(--u));
+    --oy: calc(100% - 985 * var(--u));
+  }
+
+  /* The same room while a wallet is being made: only its doorway shows above the sheet. */
+  .picture-inside {
+    height: calc(500 * var(--u));
+    --u: clamp(62vw / 820, (100svh - 32.5rem) / 500, 100vw / 820);
+    --ox: calc(50% - 450 * var(--u));
+    --oy: calc(100% - 560 * var(--u));
+  }
+
+  :is(.picture-in, .picture-inside) .picture-plate {
+    left: calc(var(--ox) - 60 * var(--u));
+    top: calc(var(--oy) - 400 * var(--u));
+    width: calc(1020 * var(--u));
+  }
+
+  .picture-in .picture-door {
+    left: calc(var(--ox) + 470 * var(--u));
+    top: calc(var(--oy) + 265 * var(--u));
+  }
+
+  .picture-in .picture-loose {
+    left: calc(var(--ox) - 10 * var(--u));
+    top: calc(var(--oy) + 560 * var(--u));
+    width: calc(920 * var(--u));
+    height: calc(440 * var(--u));
+  }
+
   /* A tall page shows more wall and floor than the picture has, so its ends fade into the page. */
   .picture-inside .picture-plate {
     mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .picture-in,
+    .picture-inside {
+      height: auto;
+      --ox: calc(100% - 888 * var(--u));
+      --u: min(0.0729vw, 0.108vh);
+      --oy: calc(52% - 540 * var(--u));
+    }
+
+    :is(.picture-in, .picture-inside) .picture-plate {
+      left: calc(var(--ox) - 700 * var(--u));
+      width: calc(1700 * var(--u));
+      mask-image: linear-gradient(to right, transparent, #000 12%); /* a very wide page shows more wall than the picture has */
+    }
   }
 
   /* The sheet beside it gets longer and shorter, and the room it's in doesn't move. */
@@ -837,6 +894,56 @@
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 160ms;
+}
+
+/* Through the doorway, from the blue page to the room and back. The old page grows around its doorway,
+   which shows the new page's colour, and the new page is there when that colour is all you see. */
+::view-transition-group(.through) {
+  animation: none;
+}
+
+::view-transition-image-pair(.through) {
+  isolation: auto;
+}
+
+::view-transition-old(.through),
+::view-transition-new(.through) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.through) {
+  transform-origin: var(--door-x, 50%) var(--door-y, 50%);
+  animation: through-old 760ms cubic-bezier(0.55, 0, 0.35, 1) both;
+}
+
+::view-transition-new(.through) {
+  animation: through-new 480ms var(--ease-out-soft) 440ms both;
+}
+
+@keyframes through-old {
+  70% {
+    opacity: 1;
+  }
+  to {
+    scale: var(--door-scale, 1);
+    opacity: 0;
+  }
+}
+
+@keyframes through-new {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.through) {
+    animation: through-new 160ms linear reverse both;
+  }
+
+  ::view-transition-new(.through) {
+    animation: through-new 160ms linear both;
+  }
 }
 
 @keyframes roll {

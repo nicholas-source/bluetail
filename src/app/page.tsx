@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { Doorway } from "@/components/doorway";
 import { RobThisPhone } from "@/components/rob-this-phone";
+import { Beyond } from "@/components/through";
 import { demoWallets, openWallet } from "@/lib/demo";
 import site from "@/lib/site.json";
 import { readToday, type Today } from "@/lib/today";
@@ -21,20 +22,22 @@ export default async function RobPage() {
   const today = open ? await lastRead().catch(() => null) : null;
 
   return (
-    <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
-      <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
-        <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
-        {/* The whole sentence where there's room for it, and its first half on a phone. */}
-        <p className="text-small font-semibold whitespace-nowrap">
-          {what}
-          <span className="hidden beside:inline">, {how}</span>
-        </p>
-      </header>
-      <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-        <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</h1>
-        {open ? <RobThisPhone initial={today} /> : <NotOpen />}
-      </div>
-    </main>
+    <Beyond>
+      <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
+        <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
+          <p className="font-display text-h2 font-bold tracking-tight">{site.name}</p>
+          {/* The whole sentence where there's room for it, and its first half on a phone. */}
+          <p className="text-small font-semibold whitespace-nowrap">
+            {what}
+            <span className="hidden beside:inline">, {how}</span>
+          </p>
+        </header>
+        <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
+          <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</h1>
+          {open ? <RobThisPhone initial={today} /> : <NotOpen />}
+        </div>
+      </main>
+    </Beyond>
   );
 }
 

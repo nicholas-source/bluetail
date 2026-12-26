@@ -58,6 +58,7 @@ export function Doorway({ coins, ref }: { coins: number | null; ref?: Ref<Doorwa
         />
       </picture>
       <canvas ref={canvas} className="picture-coin" aria-hidden />
+      <span className="picture-door" />
     </div>
   );
 }

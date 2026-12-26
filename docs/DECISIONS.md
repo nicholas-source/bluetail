@@ -178,3 +178,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** Counting visitors on our server. Rejected: the refusal would then be ours, not NEAR's. Swapping wallets by hand: someone would have to notice first.
 **Consequences:** In front of `/api/`, Vercel also stops one address after 120 requests a minute. Following one payment takes about 30, and a computer and a phone being paired over the same Wi-Fi share one address, so a lower number would stop real people.
 **Evidence:** `src/lib/demo.test.ts`, `src/lib/today.test.ts`
+
+## D-025 · The reveal is the same doorway, from inside · 2026-12-26 · accepted
+
+**Context:** A wallet with a dollar in it was one small stack in a large empty room, on the page the whole demo leads to. That is about what the public wallet holds.
+**Decision:** Under ten dollars, the money at home stands inside the first page's own doorway: the blue day outside, the sun through the arch, the stack in its light. Each arch shows the other page's colour, so going from one page to the other goes through it. The old page grows around its doorway until that colour fills the screen, then the new page is there. From ten dollars on, the room is seen from above, as before (D-014).
+**Alternatives:** Keeping more money in the public wallet so the room looks fuller: more to lose, and it hides the problem for every small wallet. A closer look at the empty floor: tried, and it had nothing to do with the first page.
+**Consequences:** 19 finished pictures, plus the loose coins laid in front of the stacks. A visitor loads one or two. With reduced motion on, or without a doorway in view, the pages fade. Set-up uses the same room.

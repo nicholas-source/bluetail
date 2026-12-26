@@ -1,16 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { addressProblem } from "@/lib/address";
 import { ALLOWED, TOO_MUCH } from "@/lib/amounts";
 import { resume, take, type Drawer, type Pending, type TakeState } from "@/lib/take";
 import type { Today } from "@/lib/today";
 import { parseUsdt } from "@/lib/usdt";
+import { Clock } from "./clock";
 import { Doorway, type DoorwayHandle } from "./doorway";
 import { outcome } from "./outcome";
 import { StateCoin } from "./state-coin";
+import { Through } from "./through";
 
 const AMOUNTS = [...TOO_MUCH, ALLOWED];
 const COIN = parseUsdt("0.10")!;
@@ -179,9 +180,9 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 empty:hidden">
             {(state?.at === "refused" || state?.at === "arrived") && (
               // Never loaded ahead of the click: that would bring the balance to this page.
-              <Link prefetch={false} href={`/home?${state.at === "arrived" ? "took" : "refused"}=${state.amount}`} className="button-home">
+              <Through prefetch={false} href={`/home?${state.at === "arrived" ? "took" : "refused"}=${state.amount}`} className="button-home">
                 See what you couldn’t
-              </Link>
+              </Through>
             )}
             {state?.at === "arrived" && state.tx && (
               <a href={`https://bscscan.com/tx/${state.tx}`} className="link text-small">
@@ -253,18 +254,12 @@ function LeftToday({ today, stale }: { today: Today | null; stale: boolean }) {
   );
 }
 
-const never = () => () => {};
-const clock = (iso: string, timeZone?: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
-
-/** The visitor's own clock. The server doesn't know it, so its page says UTC until the browser takes over. */
 function At({ word, iso }: { word: string; iso: string }) {
-  const time = useSyncExternalStore(never, () => clock(iso), () => `${clock(iso, "UTC")} UTC`);
   return (
     <>
       ,{" "}
       <span className="whitespace-nowrap">
-        {word} at{" "}
-        <time dateTime={iso}>{time}</time>
+        {word} at <Clock iso={iso} />
       </span>
     </>
   );
