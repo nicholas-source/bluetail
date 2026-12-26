@@ -995,6 +995,11 @@
     & :focus-visible {
       outline-color: var(--color-on-night);
     }
+
+    /* Light letters on dark look closer together, and the two b's of "robbers" would touch. */
+    & h2 {
+      letter-spacing: -0.02em;
+    }
   }
 
   .night {
@@ -1005,27 +1010,23 @@
 
   .night-said {
     max-width: 40rem;
-
-    & blockquote {
-      font-family: var(--font-display);
-      font-size: var(--text-said);
-      font-weight: 500;
-      line-height: var(--text-said--line-height);
-      letter-spacing: -0.015em;
-      text-indent: -0.42em; /* the quote mark hangs outside the words */
-      text-wrap: pretty;
-    }
+    font-family: var(--font-display);
+    font-size: var(--text-said);
+    font-weight: 500;
+    line-height: var(--text-said--line-height);
+    letter-spacing: -0.015em;
+    text-wrap: pretty;
 
     & strong {
       color: var(--color-home);
       font-weight: 500;
     }
+  }
 
-    & figcaption {
-      margin-top: 1rem;
-      color: var(--color-on-night-muted);
-      text-wrap: pretty;
-    }
+  .night-source {
+    margin-top: 0.25rem;
+    color: var(--color-on-night-muted);
+    text-wrap: pretty;
   }
 
   .night-phones {
@@ -1035,15 +1036,17 @@
   }
 
   .night-more {
+    display: grid;
     max-width: 38rem;
-    font-size: var(--text-lede);
+    align-content: start;
+    gap: 1rem;
     text-wrap: pretty;
   }
 
-  /* Phone, name and words each share a row with the other phone's. */
+  /* Phone, name, words and place each share a row with the other phone's. */
   .held {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 4;
     grid-template-rows: subgrid;
 
     & h3 {
@@ -1052,6 +1055,19 @@
 
     & p {
       margin-top: 0.25rem;
+    }
+
+    & .held-place {
+      margin-top: 0.5rem;
+      color: var(--color-sky);
+      font-family: var(--font-display);
+      font-size: var(--text-lede);
+      font-weight: 500;
+      text-wrap: balance;
+    }
+
+    &[data-screen="all"] .held-place {
+      color: var(--color-home);
     }
   }
 
@@ -1063,7 +1079,7 @@
     border-radius: 1.75rem;
     background: var(--color-sky); /* until the picture is there */
 
-    &[data-screen="all"] {
+    [data-screen="all"] > & {
       background: var(--color-home);
     }
 

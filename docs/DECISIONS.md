@@ -231,3 +231,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Context:** A full check of the build against the judging criteria turned up more ideas than there's a reason for.
 **Decision:** No separate landing page: the robbery is the first screen, and a page before it would be a click before the proof. No new features: what's missing is evidence and explanation. The limit of 120 requests a minute for one address stays as it is: five visitors at once were each refused by NEAR within 1.3 seconds.
 **Consequences:** These stay settled unless something new is found.
+
+## D-032 · Who it's for is told through a habit, not an incident · 2026-12-26 · accepted
+
+**Context:** D-030 told one person's story. It drew attention to who had done it, and away from what the wallet does. It also set the wrong tone: Bluetail has no quarrel with anyone.
+**Decision:** The section starts with something people already do. Three in ten Brazilians leave the phone with their bank apps at home, and go out with a cheap one. The same two phones stand beside it, each with its place: an ordinary wallet is one to leave at home, and Bluetail is one to carry. No person and no institution is blamed, on the page, in the README or in the film.
+**Alternatives:** The same story with parts left out: the source would still tell the rest. A robbery told in detail: frightening, and we don't sell fear. Only our own words, with no source: a claim about people that nobody could check.
+**Consequences:** Replaces the story in D-030. The rest of that decision stands. The habit is about bank apps, so the README also says why a wallet needs this more: a bank can set a limit on your account, and on BNB Chain there's no bank to do it.
+**Evidence:** `src/components/how.tsx`, C-10 to C-17 in [EVIDENCE.md](EVIDENCE.md)

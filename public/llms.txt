@@ -6,9 +6,11 @@ A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can s
 
 ## Who it's for
 
-People who keep their savings on the phone they carry, where someone might make them open it. A 21-year-old in Lagos said of the police who stopped him in March 2025: “I initially negotiated N100,000, but when they checked my phone and saw money in my [wallet] apps, they demanded more.” Three officers were detained over it (https://freedomonline.com.ng/alleged-extortion-three-police-officers-detained/).
+People who keep their savings in USDT, on the phone they carry.
 
-They ask for what they can see. Some wallets hide the rest behind a second PIN, but the owner knows the PIN and can be made to use it. A Bluetail phone can't show the rest, even for its owner: that takes the home key, and it stays at home.
+Keeping money off that phone is already a habit. Three in ten Brazilians leave the phone with their bank apps at home, and go out with a cheap one, known as the robber's phone. That's an estimate by the Brazilian Public Security Forum, reported by AFP in September 2026 (https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144).
+
+An ordinary wallet shows everything and can send everything, so it's one to leave at home. A Bluetail phone shows today's limit and can't send more, so it's one to carry. Some wallets hide the rest behind a second PIN, but the owner knows the PIN and can be made to use it. A Bluetail phone can't show the rest, even for its owner: that takes the home key, and it stays at home.
 
 ## Status
 

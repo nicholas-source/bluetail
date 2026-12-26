@@ -8,40 +8,43 @@ import { AfterCode } from "./after-code";
 // every stop, because nobody on the way can change it.
 
 const BRIDGE = "https://bscscan.com/address/0x073c8a225c8cf9d3f9157f5c1a1dbe02407f5720";
-const REPORT = "https://freedomonline.com.ng/alleged-extortion-three-police-officers-detained/";
+const REPORT = "https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144";
 
 export function How() {
   return (
     <>
       <section id="how" aria-labelledby="how-who" className="how how-night">
         <div className="night">
+          <h2 id="how-who">A second phone, just for robbers</h2>
           <div>
-            <h2 id="how-who">They ask for what they can see</h2>
-            <p className="how-lede">{site.name} is for people who keep their savings on the phone they carry.</p>
-          </div>
-          <figure className="night-said">
-            <blockquote cite={REPORT}>
-              “I initially negotiated N100,000, but when they checked my phone and <strong>saw money in my [wallet] apps</strong>, they demanded more.”
-            </blockquote>
-            <figcaption>
-              A 21-year-old in Lagos. Three police officers were detained over it.{" "}
+            <p className="night-said">
+              Three in ten Brazilians <strong>leave the phone with their bank apps at home</strong>, and go out with a cheap one.
+            </p>
+            <p className="mt-4 text-pretty">
+              It even has a name: <i lang="pt-BR">celular do ladrão</i>, the robber’s phone.
+            </p>
+            <p className="night-source">
+              An estimate by the Brazilian Public Security Forum.{" "}
               <a href={REPORT} className="inline-block underline underline-offset-4">
-                Freedom Online, March 2025
+                AFP, September 2026
               </a>
-            </figcaption>
-          </figure>
+            </p>
+          </div>
           <div className="night-phones">
-            <Held name="An ordinary wallet" screen="all">
+            <Held name="An ordinary wallet" screen="all" place="One to leave at home.">
               Shows everything, and can send everything.
             </Held>
-            <Held name={site.name} screen="today">
+            <Held name={site.name} screen="today" place="One to carry.">
               Shows today’s limit, and can’t send more.
             </Held>
           </div>
-          <p className="night-more">
-            Some wallets hide the rest behind a second PIN. You know that PIN, so they can make you use it. A {site.name} phone can’t show the rest, even for
-            you: that takes the home key, and it stays at home.
-          </p>
+          <div className="night-more">
+            <p className="how-lede">{site.name} is for people who keep their savings in USDT, on the phone they carry.</p>
+            <p>
+              Some wallets hide the rest behind a second PIN. You know that PIN, so they can make you use it. A {site.name} phone can’t show the rest, even for
+              you: that takes the home key, and it stays at home.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -109,10 +112,10 @@ export function How() {
   );
 }
 
-/** What whoever holds the phone sees. */
-const Held = ({ name, screen, children }: { name: string; screen: "all" | "today"; children: ReactNode }) => (
-  <div className="held">
-    <div className="held-phone" data-screen={screen}>
+/** What whoever holds the phone sees, and where that phone belongs. */
+const Held = ({ name, screen, place, children }: { name: string; screen: "all" | "today"; place: string; children: ReactNode }) => (
+  <div className="held" data-screen={screen}>
+    <div className="held-phone">
       <AfterCode>
         <picture>
           <source media={BESIDE} srcSet={`/how/${screen}-480.avif 480w, /how/${screen}-654.avif 654w`} sizes="18vw" />
@@ -122,6 +125,7 @@ const Held = ({ name, screen, children }: { name: string; screen: "all" | "today
     </div>
     <h3 className="font-display text-h2 font-bold">{name}</h3>
     <p className="text-pretty">{children}</p>
+    <p className="held-place">{place}</p>
   </div>
 );
 

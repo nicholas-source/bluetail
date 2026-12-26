@@ -25,15 +25,15 @@ The demo phone's key is public on purpose. Your own browser signs with it, so a 
 
 ## Who it's for
 
-People who keep their savings on the phone they carry, where someone might make them open it.
+People who keep their savings in USDT, on the phone they carry.
 
-> “I initially negotiated N100,000, but when they checked my phone and saw money in my [wallet] apps, they demanded more.”
->
-> A 21-year-old in Lagos. Three police officers were detained over it. [Freedom Online, March 2025](https://freedomonline.com.ng/alleged-extortion-three-police-officers-detained/)
+Keeping money off that phone is already a habit. Three in ten Brazilians leave the phone with their bank apps at home, and go out with a cheap one. It even has a name: _celular do ladrão_, the robber's phone ([AFP, September 2026](https://www.taipeitimes.com/News/world/archives/2026/09/30/2003865144)). [A Datafolha survey](https://www.bandab.com.br/nacional/3-em-cada-10-brasileiros-deixam-em-casa-o-celular-com-aplicativo-de-banco-aponta-datafolha/) found the same share in 2024. One of them is a software developer in Rio, who started after robbers drained his bank apps.
 
-It wasn't the only time. In May 2026 Nigeria's police announced the arrest of three officers who had “reportedly abducted victims during unlawful stop-and-search operations, forcefully gained access to their banking and cryptocurrency applications, and extorted millions of naira from them” ([ThisDay](https://www.thisdaylive.com/2026/05/16/police-dismiss-prosecute-five-officers-over-alleged-armed-robbery-kidnapping-other-professional-misconduct/)).
+It happens with crypto too. In London, a mugger made someone unlock their phone with a fingerprint and took £28,700, some of it in crypto ([The Block, May 2022](https://www.theblock.co/news/regulation/2022-05-08-crypto-muggers-in-london-target-digital-investors-by-taking-phones-report-145696)).
 
-They ask for what they can see. Hiding the rest behind [a second PIN](https://www.ledger.com/academy/passphrase-an-advanced-security-feature) doesn't end that: the owner knows the PIN, and can be made to use it. A Bluetail phone can't show the rest, even for its owner. That takes the home key, and it stays at home.
+Banks give the same advice. The head of South Africa's banking risk centre tells people to keep less in the account they use every day, keep larger sums where withdrawals are restricted, and set daily limits on transfers ([SABRIC, 2026](https://www.sabric.co.za/hijackers-force-banking-app-transfers-in-rising-crime-trend/)). A wallet on BNB Chain has no bank to do that for it. It shows everything, and can send everything. With Bluetail the owner sets the limit at home, and NEAR holds the phone to it.
+
+Hiding the rest behind [a second PIN](https://www.ledger.com/academy/passphrase-an-advanced-security-feature) isn't enough: the owner knows the PIN, and can be made to use it. A Bluetail phone can't show the rest, even for its owner. That takes the home key, and it stays at home.
 
 ## What's new about it
 
