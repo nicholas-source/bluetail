@@ -1,7 +1,7 @@
 import { Title } from "../title";
 
-/** The top of every view but the first: the way back, where you are, and the coin, small, with what's left. */
-export function Bar({ title, quiet, left, onBack }: { title: string; quiet?: boolean; left: string | null; onBack: () => void }) {
+/** The top of every view but the first: the way back, where you are, and what's left, beside the coin unless the view has it. */
+export function Bar({ title, quiet, left, coin = true, onBack }: { title: string; quiet?: boolean; left: string | null; coin?: boolean; onBack: () => void }) {
   return (
     <header className="on-picture bar">
       <button type="button" className="bar-back" onClick={onBack} aria-label="Back">
@@ -14,7 +14,7 @@ export function Bar({ title, quiet, left, onBack }: { title: string; quiet?: boo
       </Title>
       {left && (
         <p className="ml-auto flex items-center gap-2 text-small leading-tight font-semibold">
-          <span className="coin-small" aria-hidden />
+          {coin && <span className="coin-small" aria-hidden />}
           <span>
             Left today <span className="money block text-body">${left}</span>
           </span>

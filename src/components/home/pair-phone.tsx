@@ -50,12 +50,12 @@ export function PairPhone({ secret, phone, number, onFound, onYes, onNo }: { sec
         <QrCode text={pairingLink(site.origin, secret)} label="Code for your phone to scan" />
       </div>
       <div>
-        <p className="text-pretty">Scan this with your phone’s camera and open the link. Your phone makes its own key, which can send up to today’s limit and nothing more.</p>
-        <p className="mt-3 text-pretty">Don’t share the code. The first phone to scan it is the one you’d be letting in.</p>
-        <p className="mt-4 flex items-center gap-2.5 font-semibold" role="status">
-          <span className="waiting" aria-hidden /> Waiting for your phone
-        </p>
+        <p className="text-pretty">Scan this with your phone’s camera, then open the link.</p>
+        <p className="mt-3 text-pretty">Don’t share it. The first phone to scan it is the one you let in.</p>
       </div>
+      <p className="pair-status flex items-center gap-2.5 font-semibold" role="status">
+        <span className="waiting" aria-hidden /> Waiting for your phone
+      </p>
     </div>
   );
 }

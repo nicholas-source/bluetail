@@ -147,10 +147,11 @@ function MakeKey({ onMade }: { onMade: (home: HomeKey) => void }) {
   }
   return (
     <>
-      <p className="text-pretty">Your computer makes a key and keeps it. Only this key can change what your phone may send. If you lose it, nobody can change the rules again, and neither can we.</p>
+      <p className="text-pretty">This computer makes a key and keeps it. Only that key decides what your phone may send.</p>
       <p className="mt-3 text-pretty">
-        When it asks where to save the key, choose <strong className="font-bold">this computer</strong> or a <strong className="font-bold">security key</strong>. Chrome on a Mac calls this computer “Your Chrome profile”.
+        Save it to <strong className="font-bold">this computer</strong> or a <strong className="font-bold">security key</strong>. Chrome on a Mac says “Your Chrome profile”.
       </p>
+      <p className="mt-3 text-pretty">Don’t lose it. Nobody can replace it, not even us.</p>
       <Trouble>{why && <><strong className="font-bold">{NO_KEY[why].title}</strong> {NO_KEY[why].text}</>}</Trouble>
       <Main busy={busy} onClick={() => void go()}>
         {busy ? "Waiting for your computer" : why ? "Try again" : "Make the home key"}
@@ -180,15 +181,14 @@ function Sign({ home, daily, phone, secret, onReady }: { home: HomeKey; daily: s
     <>
       <ul className="rules">
         <li>
-          Your phone can send up to <strong className="font-bold">{show(daily)}</strong> of USDT in any 24 hours, to any address on BNB Chain.
+          Your phone can send <strong className="font-bold">{show(daily)}</strong> of USDT in any 24 hours, to any address on BNB Chain.
         </li>
-        <li>It can do nothing else with your money, and only the home key can change that.</li>
-        <li>{rules ? <>Its permission ends on {day(rules.phoneUntil)}.</> : "Its permission lasts a year."}</li>
-        <li>Your phone never shows what’s at home, or when money comes in.</li>
+        <li>It can do nothing else, and it stops {rules ? <span className="whitespace-nowrap">on {day(rules.phoneUntil)}</span> : "after a year"}.</li>
+        <li>Only the home key can change this.</li>
       </ul>
       <NearSays>{rules?.summary}</NearSays>
       <p className="mt-4 text-pretty">
-        <strong className="font-bold">You could lose what you put in.</strong> This runs on NEAR’s experimental beta, and nobody has audited it. Keep amounts small. It isn’t offered{" "}
+        <strong className="font-bold">You could lose what you put in.</strong> NEAR’s beta is experimental, and nobody has audited this. Keep amounts small. It isn’t offered{" "}
         <a href="https://docs.near-intents.org/security-compliance/restricted-jurisdictions" className="underline underline-offset-4">
           in some countries
         </a>

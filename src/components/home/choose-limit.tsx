@@ -31,7 +31,7 @@ export function ChooseLimit({ now, onChosen }: { now?: string | null; onChosen: 
 
   return (
     <form onSubmit={submit} noValidate>
-      <p className="text-pretty">The most your phone can send in 24 hours. It’s also the most someone who takes it can get in a day, so choose what you could stand to lose.</p>
+      <p className="text-pretty">The most your phone can send in 24 hours, whoever is holding it. Choose what you could stand to lose.</p>
       <fieldset className="mt-4">
         <legend className="sr-only">Today’s limit</legend>
         <div className="grid grid-cols-4 gap-2">

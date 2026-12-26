@@ -294,7 +294,7 @@ function Ready({ wallet, onCancelled }: { wallet: Wallet; onCancelled: () => voi
 
   if (view === "receive") return <ReceiveView wallet={wallet} onBack={back} onCancelled={onCancelled} />;
   if (view !== "main") {
-    return <SendView review={view === "review"} left={stale ? null : (today?.left ?? null)} typed={typed} onType={setTyped} onReview={() => open("review")} onBack={back} onSend={send} />;
+    return <SendView review={view === "review"} left={stale ? null : (today?.left ?? null)} limit={stale ? null : (today?.limit ?? null)} typed={typed} onType={setTyped} onReview={() => open("review")} onBack={back} onSend={send} />;
   }
 
   const part = today && Number((parseUsdt(today.left)! * 1000n) / (parseUsdt(today.limit)! || 1n)) / 1000;

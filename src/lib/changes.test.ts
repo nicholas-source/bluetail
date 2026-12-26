@@ -11,7 +11,7 @@ import { TENANT, writtenChange, writtenPermission } from "./testing/written-rule
 import { USDT, parseUsdt } from "./usdt.ts";
 
 const WALLET = "c".repeat(64);
-const SHOP = "0x49d2d82753eB94836FDAC3A841e614762a4e50bf";
+const SHOP = "0x5B0F1E2d3C4A59687766554433221100fFeEDdcc";
 const usd = (text: string) => parseUsdt(text)!;
 const home = createHomeKey(site.origin);
 const owner = { type: "passkey" as const, credential_id: home.credentialId, public_key: home.publicKey, rp_id: "bluetail-wallet.vercel.app", origin: site.origin };
