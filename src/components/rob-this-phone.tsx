@@ -203,6 +203,9 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
                 Send it to my own address
               </button>
             )}
+            <a href="#how" className="link text-small">
+              How it works
+            </a>
           </div>
 
           {ownAddress !== null && (

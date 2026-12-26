@@ -4,9 +4,17 @@
 
 A USDT wallet for BNB Chain, built on NEAR confidential intents. It's for people who keep their savings on the phone they carry. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-Status: in development. The public page is built and tested without NEAR. On NEAR's real service, a test wallet with a $0.20 daily limit paid out $0.10 twice and refused the third, with money still in it. Those keys were made on a laptop: no phone has done it yet. Setting up your own home key and phone isn't built yet. Nothing has been audited.
+Status: in development. The public page is open, with a real wallet and real USDT behind it. NEAR's own service refuses $50 and $0.30 from its phone, and lets out $0.10 an hour and $0.50 a day at most. A Mac's home key has set up a wallet through the live site, and an iPhone has paid from it. No Android phone has tried it, and making your own wallet isn't open to the public yet. It runs on NEAR's experimental beta, and nothing has been audited.
+
+## How it works
+
+- The phone signs with its own key. That key can send up to today's limit, and do nothing else.
+- Our server passes the payment on exactly as signed. NEAR refuses it if anything was changed.
+- NEAR checks the key and the limit every time. The rest of the money is in a confidential balance there.
+- On BNB Chain the payment comes from NEAR's bridge, which pays many people. Nothing on BscScan leads back to the savings. Someone who sees money go in and come out can still guess from the time and the amount.
+- The owner sets the limit with a key kept on a computer at home. That key was never on the phone.
 
 ## Pages
 
-- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $0.30 or $0.10.
+- [Rob this phone](/): the demo wallet's phone, unlocked. Ask for $50, $0.30 or $0.10. How it works is below it.
 - [At home](/home): what that phone never shows.

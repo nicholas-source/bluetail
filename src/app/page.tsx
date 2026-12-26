@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { Logo } from "@/components/logo";
 import { Doorway } from "@/components/doorway";
+import { How } from "@/components/how";
 import { RobThisPhone } from "@/components/rob-this-phone";
 import { Beyond } from "@/components/through";
 import { Title } from "@/components/title";
@@ -24,23 +25,26 @@ export default async function RobPage() {
   const today = open ? await lastRead().catch(() => null) : null;
 
   return (
-    <Beyond>
-      <main className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
-        <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
-          <Logo />
-          {/* The whole sentence where there's room for it, and its first half on a phone, without the "A" on the narrowest. */}
-          <p className="text-small font-semibold whitespace-nowrap">
-            <span className="max-[21.5rem]:hidden">{what.slice(0, 2)}</span>
-            {what.slice(2)}
-            <span className="hidden beside:inline">, {how}</span>
-          </p>
-        </header>
-        <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-          <Title className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</Title>
-          {open ? <RobThisPhone initial={today} /> : <NotOpen />}
-        </div>
-      </main>
-    </Beyond>
+    <>
+      <Beyond>
+        <main id="top" className="relative isolate flex min-h-svh flex-col overflow-clip bg-sky beside:min-h-stage">
+          <header className="on-picture relative z-10 flex items-baseline justify-between gap-3 px-gutter pt-4 beside:justify-start beside:gap-5 beside:pt-8">
+            <Logo />
+            {/* The whole sentence where there's room for it, and its first half on a phone, without the "A" on the narrowest. */}
+            <p className="text-small font-semibold whitespace-nowrap">
+              <span className="max-[21.5rem]:hidden">{what.slice(0, 2)}</span>
+              {what.slice(2)}
+              <span className="hidden beside:inline">, {how}</span>
+            </p>
+          </header>
+          <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
+            <Title className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide short:mt-1 short:text-display-short">{site.thesis}</Title>
+            {open ? <RobThisPhone initial={today} /> : <NotOpen />}
+          </div>
+        </main>
+      </Beyond>
+      {open && <How />}
+    </>
   );
 }
 

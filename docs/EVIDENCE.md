@@ -10,9 +10,13 @@ A claim is `verified`, `qualified` (true only with the words shown), `false` or 
 |---|---|---|---|---|---|
 | C-1 | Whoever takes your phone gets today’s limit, and can’t see the rest. | Site, README, form, film | E-002, E-005, E-013, E-014, E-019. Still to do: a refusal by NEAR of a key made on a real phone | qualified: a real iPhone paid within its limit; the refusals are of keys made in software | 2026-12-25 |
 | C-2 | Only the home key can raise the limit, and it isn't on the phone. | Site, README | Needs the live test, plus a test that a synced passkey is refused | unverified | 2026-12-25 |
-| C-3 | Our server can pass a payment on or drop it, but can't change it. | README | E-012: NEAR refuses a payment whose amount or address changed after signing | verified | 2026-12-25 |
+| C-3 | Our server can pass a payment on or drop it, but can't change it. | Site ("passes the payment on exactly as signed"), README | E-012: NEAR refuses a payment whose amount or address changed after signing | verified | 2026-12-25 |
 | C-4 | The payout on BscScan doesn't lead back to your savings. | Site, README, film | E-014: two real payouts | qualified: say "on BscScan", and keep the README's limit about pairing by time and amount | 2026-12-25 |
-| C-5 | Our server and NEAR's operators can see your balance. | README limits | NEAR's documentation. We don't say "the public can't": NEAR's docs say a deposit's public status names the account it was credited to, and the live test has to show how much that gives away | verified from NEAR's documentation | 2026-12-25 |
+| C-5 | Our server and NEAR's operators can see your balance. | Site, README limits | NEAR's documentation. We don't say "the public can't": NEAR's docs say a deposit's public status names the account it was credited to, and the live test has to show how much that gives away | verified from NEAR's documentation | 2026-12-25 |
+| C-6 | NEAR refuses the payment. The page only asks, and so does the phone. | Site | E-011, E-013, E-028 | verified | 2026-12-26 |
+| C-7 | An owner has made a wallet on a Mac, an iPhone has paid from it, and the owner has sent everything out from home. | Site, README | E-019, E-026 | verified | 2026-12-26 |
+| C-8 | Cancelling the phone and changing its limit have worked on NEAR's real service, so far with test keys. | Site, README | E-025 | verified: keys made in software | 2026-12-26 |
+| C-9 | The public wallet gives up $0.10 an hour and $0.50 a day at most. | Site | E-027, E-028 | verified: the hourly limit was hit for real, the daily one only on the test wallet (E-013) | 2026-12-26 |
 
 **The strongest true objections to C-1**
 
