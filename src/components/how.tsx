@@ -1,15 +1,50 @@
 import type { ReactNode } from "react";
+import { BESIDE } from "@/lib/picture";
 import site from "@/lib/site.json";
 
-// What a visitor who was just refused asks next. It stands on the same floor as the picture above it:
-// the same doorway, and the same coin at every stop, because nobody on the way can change it.
+// What a visitor who was just refused asks next: who needs this, who said no, and what's true today.
+// The drawings stand on the same floor as the picture above them: the same doorway, and the same coin at
+// every stop, because nobody on the way can change it.
 
 const BRIDGE = "https://bscscan.com/address/0x073c8a225c8cf9d3f9157f5c1a1dbe02407f5720";
+const REPORT = "https://freedomonline.com.ng/alleged-extortion-three-police-officers-detained/";
 
 export function How() {
   return (
     <>
-      <section id="how" aria-labelledby="how-no" className="how bg-surface">
+      <section id="how" aria-labelledby="how-who" className="how how-night">
+        <div className="night">
+          <div>
+            <h2 id="how-who">They ask for what they can see</h2>
+            <p className="how-lede">{site.name} is for people who keep their savings on the phone they carry.</p>
+          </div>
+          <figure className="night-said">
+            <blockquote cite={REPORT}>
+              “I initially negotiated N100,000, but when they checked my phone and <strong>saw money in my [wallet] apps</strong>, they demanded more.”
+            </blockquote>
+            <figcaption>
+              A 21-year-old in Lagos. Three police officers were detained over it.{" "}
+              <a href={REPORT} className="inline-block underline underline-offset-4">
+                Freedom Online, March 2025
+              </a>
+            </figcaption>
+          </figure>
+          <div className="night-phones">
+            <Held name="An ordinary wallet" screen="all">
+              Shows everything, and can send everything.
+            </Held>
+            <Held name={site.name} screen="today">
+              Shows today’s limit, and can’t send more.
+            </Held>
+          </div>
+          <p className="night-more">
+            Some wallets hide the rest behind a second PIN. You know that PIN, so they can make you use it. A {site.name} phone can’t show the rest, even for
+            you: that takes the home key, and it stays at home.
+          </p>
+        </div>
+      </section>
+
+      <section aria-labelledby="how-no" className="how bg-surface">
         <h2 id="how-no">Who said no?</h2>
         <p className="how-lede">NEAR did. This page only asks, and so does the phone.</p>
         <ol className="stops">
@@ -59,7 +94,7 @@ export function How() {
           </Facts>
           <Facts name="Know before you use it">
             <li>You can’t make your own wallet yet. It works, and we’re testing it before we open it to everyone.</li>
-            <li>It protects your money, not you.</li>
+            <li>It protects your money, not you. If they take you to your home key, it can’t help.</li>
             <li>It runs on NEAR’s experimental beta, and nobody has audited it.</li>
             <li>NEAR and our server can see the balance. The phone can’t.</li>
             <li>Whoever keeps the phone gets the limit again each day, until the owner cancels it from home.</li>
@@ -72,6 +107,26 @@ export function How() {
     </>
   );
 }
+
+/** What whoever holds the phone sees. */
+const Held = ({ name, screen, children }: { name: string; screen: "all" | "today"; children: ReactNode }) => (
+  <div className="held">
+    <div className="held-phone">
+      {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed */}
+      <img
+        src={`/how/${screen}-480.avif`}
+        srcSet={`/how/${screen}-480.avif 480w, /how/${screen}-654.avif 654w`}
+        sizes={`${BESIDE} 18vw, (min-width: 34rem) 15rem, 45vw`}
+        width={480}
+        height={991}
+        alt=""
+        loading="lazy"
+      />
+    </div>
+    <h3 className="font-display text-h2 font-bold">{name}</h3>
+    <p className="text-pretty">{children}</p>
+  </div>
+);
 
 function Stop({ name, picture, wide, children }: { name: string; picture: ReactNode; wide?: boolean; children: ReactNode }) {
   return (

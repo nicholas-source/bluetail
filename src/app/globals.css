@@ -21,6 +21,8 @@
   --text-total--letter-spacing: -0.03em;
   --text-h2: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
   --text-h2--line-height: 1.2;
+  --text-said: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+  --text-said--line-height: 1.28;
   --text-lede: clamp(1.0625rem, 0.95rem + 0.35vw, 1.25rem);
   --text-lede--line-height: 1.5;
   --text-body: 1rem;
@@ -41,6 +43,12 @@
   --color-action: #04123f; /* the one main button */
   --color-action-hover: #12266b;
   --color-on-action: #f4f9ff;
+
+  /* Colour: outside after dark, where someone makes you open your phone. */
+  --color-night: #04123f;
+  --color-night-edge: #33457f; /* a phone's rim */
+  --color-on-night: #f4f9ff;
+  --color-on-night-muted: #b7c5e8;
 
   /* Colour: home. Never used on a phone's own screen. */
   --color-room: #f4c49a;
@@ -976,6 +984,119 @@
   .how-note {
     margin-top: 2.5rem;
     font-size: var(--text-lede);
+  }
+
+  /* After dark. The only light is what the two phones show. */
+  .how-night {
+    overflow: clip;
+    background: var(--color-night);
+    color: var(--color-on-night);
+
+    & :focus-visible {
+      outline-color: var(--color-on-night);
+    }
+  }
+
+  .night {
+    display: grid;
+    max-width: 108rem;
+    gap: clamp(2.5rem, 2rem + 1.5vw, 3rem);
+  }
+
+  .night-said {
+    max-width: 40rem;
+
+    & blockquote {
+      font-family: var(--font-display);
+      font-size: var(--text-said);
+      font-weight: 500;
+      line-height: var(--text-said--line-height);
+      letter-spacing: -0.015em;
+      text-indent: -0.42em; /* the quote mark hangs outside the words */
+      text-wrap: pretty;
+    }
+
+    & strong {
+      color: var(--color-home);
+      font-weight: 500;
+    }
+
+    & figcaption {
+      margin-top: 1rem;
+      color: var(--color-on-night-muted);
+      text-wrap: pretty;
+    }
+  }
+
+  .night-phones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 15rem));
+    column-gap: 1.25rem;
+  }
+
+  .night-more {
+    max-width: 38rem;
+    font-size: var(--text-lede);
+    text-wrap: pretty;
+  }
+
+  /* Phone, name and words each share a row with the other phone's. */
+  .held {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+
+    & h3 {
+      margin-top: 1.25rem;
+    }
+
+    & p {
+      margin-top: 0.25rem;
+    }
+  }
+
+  .held-phone {
+    position: relative;
+    aspect-ratio: 436 / 900;
+    overflow: hidden;
+    border: 0.3125rem solid var(--color-night-edge);
+    border-radius: 1.75rem;
+
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* The camera, so a tall picture reads as a phone. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 1.8% 36% auto;
+      height: 3%;
+      border-radius: 999px;
+      background: var(--color-night);
+    }
+  }
+
+  @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
+    .night {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto 1fr;
+      column-gap: clamp(3rem, 7vw, 7rem);
+    }
+
+    .night > :not(.night-phones) {
+      grid-column: 1;
+    }
+
+    .night-phones {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      grid-template-columns: repeat(2, clamp(9.5rem, 18vw, 20rem));
+      column-gap: 2rem;
+      align-self: center;
+    }
   }
 
   /* Four stops on one floor. On a phone they stand one under the other, each on its own piece of it. */

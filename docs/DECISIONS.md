@@ -217,3 +217,17 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** A button that stays off until the code is there: the first thing a visitor meets would be a button that doesn't work. React's own way of keeping early presses: it shows nothing while it waits, and it would be a second way to start a payment.
 **Consequences:** An early press for $0.10 takes real money, like any other. One on "Send it to my own address" is still lost.
 **Evidence:** `src/lib/take.test.ts`
+
+## D-030 · The page says who it's for, right after the refusal · 2026-12-26 · accepted
+
+**Context:** The first page showed the claim and explained the refusal, but never said who needs this. The README had one line on it.
+**Decision:** The first section under the robbery is about the people it's for: what a man in Lagos said happened to him, in his words and with the source, beside two phones. One is full of gold, and one shows a single blue coin. Under it, one line on why hiding the balance behind a second PIN isn't enough. It's the only dark part of the site, because it's the only part about the street and not the wallet. The link "How it works" starts there.
+**Alternatives:** Figures about attacks: the count we found is mostly break-ins at home, where a key kept at home doesn't help. The same story on the first screen: it would stand between a visitor and the robbery. A line of our own about danger: we'd be the ones saying it.
+**Consequences:** His app names are replaced with "[wallet]", because it could have been any of them. Our phone in the picture shows only what the real one does: blue, with no doorway and no gold.
+**Evidence:** `src/components/how.tsx`, C-10 to C-14 in [EVIDENCE.md](EVIDENCE.md)
+
+## D-031 · What we're leaving out before the deadline · 2026-12-26 · accepted
+
+**Context:** A full check of the build against the judging criteria turned up more ideas than there's a reason for.
+**Decision:** No separate landing page: the robbery is the first screen, and a page before it would be a click before the proof. No new features: what's missing is evidence and explanation. The limit of 120 requests a minute for one address stays as it is: five visitors at once were each refused by NEAR within 1.3 seconds.
+**Consequences:** These stay settled unless something new is found.
