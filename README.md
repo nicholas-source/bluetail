@@ -6,6 +6,8 @@ A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can s
 
 **[Try to rob it](https://bluetail-wallet.vercel.app).** You're holding someone's unlocked phone, with real USDT behind it. Ask for $5 and NEAR refuses, though the $5 is there. Then open the page the phone never showed you.
 
+**[Watch the film](https://youtu.be/WHBbL6ihaRs)** (2:57). Every payment in it was made with real USDT.
+
 [![The page after asking for $5. Left today: $0.50 of a $0.50 limit. "Refused. NEAR won’t let this phone send $5 today. Nothing moved." In the picture, a gold coin has stopped inside a doorway.](docs/images/refused.jpg)](https://bluetail-wallet.vercel.app)
 
 _The live site on 27 December 2026, just after NEAR refused $5. The wallet held $9.91._
