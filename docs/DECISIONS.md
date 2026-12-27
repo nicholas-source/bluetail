@@ -119,7 +119,7 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Decision:** D-007 said the most the demo can ever cost is its own daily limit. It's the daily limit each day, and never more than the wallet holds. D-006 said asking for more never measures the balance. A refusal never gives an amount, but if the wallet holds less than what's left today, a refusal can hint at that.
 **Consequences:** The demo wallet has to hold more than its daily limit, or the page shows money left that NEAR won't send.
 
-## D-017 · The middle amount is $0.30 · 2026-12-25 · accepted
+## D-017 · The middle amount is $0.30 · 2026-12-25 · superseded by D-034
 
 **Context:** The page offers two amounts that are refused and one that isn't. The demo wallet will hold about $0.50. Refusing $5 from a wallet without $5 shows nothing about the limit.
 **Decision:** Offer $50, $0.30 and $0.10, with a limit of $0.20 a day and $0.10 a payment. While the wallet holds $0.30 or more, only the limit can explain that refusal, and the home view says so. It says nothing when the money wasn't there.
@@ -247,3 +247,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** The same footer everywhere: the phone's screens are an app and need the room, and the page at home ends at its own floor. Links to the code and to X: they'll be added when both are public.
 **Consequences:** Every link in it goes somewhere real, and a check follows each one.
 **Evidence:** `src/components/footer.tsx`
+
+## D-034 · The amounts are $5, $1 and $0.10, and the wallet holds more than $5 · 2026-12-27 · accepted
+
+**Context:** The page offered $50 to a wallet holding about a dollar. It would have been refused with no limit at all, so the refusal proved nothing. And $0.30 was refused under "Left today $0.50", which looks like a mistake: it was over the limit for one payment, not for the day.
+**Decision:** Offer $5, $1 and $0.10, and keep more than $5 in the public wallet. Both refusals are over everything the phone could send in a day, and the page at home can then say that the money was there. The spare opens when it's the better of the two. That is when it holds $1 and the first doesn't, or when it can still pay and the first can't pay at all.
+**Alternatives:** Refusing $1 with no money added: after one or two visitors the wallet would hold less than that. Raising the limits instead: more to lose each day, and the same doubt about $50.
+**Consequences:** Replaces D-017, and the $0.30 in D-024. The public wallet is topped up before it falls below $5. Below that, the page at home stops saying that the $5 was there.
+**Evidence:** `src/lib/demo.test.ts`, `src/lib/amounts.ts`

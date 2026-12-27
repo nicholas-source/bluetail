@@ -30,7 +30,7 @@ describe("the public wallets", () => {
 describe("which one is open", () => {
   type Wallet = { units: bigint; revoked: boolean; frozen: boolean; status: string; down: boolean };
   const wallets: Record<string, Wallet> = {};
-  const fine = (): Wallet => ({ units: parseUsdt("0.90")!, revoked: false, frozen: false, status: "APPLIED", down: false });
+  const fine = (): Wallet => ({ units: parseUsdt("9.50")!, revoked: false, frozen: false, status: "APPLIED", down: false });
 
   let day = Date.parse("2027-01-05T12:00:00Z");
   beforeEach(() => {
@@ -71,7 +71,7 @@ describe("which one is open", () => {
   });
 
   it.each([
-    ["holds too little for a refusal to mean the limit (D-017)", { units: parseUsdt("0.29")! }],
+    ["holds too little for a refusal to mean the limit (D-034)", { units: parseUsdt("0.99")! }],
     ["is empty", { units: 0n }],
     ["has a cancelled phone", { revoked: true }],
     ["is locked", { frozen: true }],
@@ -81,8 +81,26 @@ describe("which one is open", () => {
     expect(await open()).toBe(SPARE);
   });
 
-  it("holds just enough at $0.30", async () => {
-    wallets[FIRST]!.units = parseUsdt("0.30")!;
+  it("holds just enough at $1", async () => {
+    wallets[FIRST]!.units = parseUsdt("1")!;
+    expect(await open()).toBe(FIRST);
+  });
+
+  it("is a spare that holds little, when the first can't be robbed at all", async () => {
+    wallets[SPARE]!.units = parseUsdt("0.51")!;
+    wallets[FIRST]!.revoked = true;
+    expect(await open()).toBe(SPARE);
+  });
+
+  it("isn't a spare that holds little, when the first holds little too", async () => {
+    wallets[SPARE]!.units = parseUsdt("0.51")!;
+    wallets[FIRST]!.units = parseUsdt("0.99")!;
+    expect(await open()).toBe(FIRST);
+  });
+
+  it("isn't a spare with less than the phone may take", async () => {
+    wallets[SPARE]!.units = parseUsdt("0.09")!;
+    wallets[FIRST]!.frozen = true;
     expect(await open()).toBe(FIRST);
   });
 
@@ -111,8 +129,8 @@ describe("which one is open", () => {
   });
 
   it("never names an amount in our log", async () => {
-    wallets[FIRST]!.units = parseUsdt("0.29")!;
+    wallets[FIRST]!.units = parseUsdt("0.98")!;
     await open();
-    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/0\.29|29000/);
+    expect(JSON.stringify(vi.mocked(console.warn).mock.calls)).not.toMatch(/0\.98|98000/);
   });
 });
