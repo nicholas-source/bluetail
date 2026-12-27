@@ -3,12 +3,13 @@ import type { GenerateIntentResponse } from "@near-intents-agent-api/sdk";
 import { createHomeKey, signWithHomeKey } from "../../scripts/live-test/home-key.ts";
 import type { HomeAnswer } from "./home-key.ts";
 import { createPhoneKey } from "./phone-key.ts";
-import { isDailyLimit, makeWallet, setUpOpen, writeRules } from "./set-up.ts";
+import { homeOpen, isDailyLimit, makeWallet, setUpOpen, writeRules } from "./set-up.ts";
 import site from "./site.json" with { type: "json" };
 import { writtenRules } from "./testing/written-rules.ts";
 import { USDT, parseUsdt } from "./usdt.ts";
 
 const AGENT = "c".repeat(64);
+const TERMS = { OWNER_TERMS_URL: "https://near.test/owner-terms", OUTLAYER_TERMS_URL: "https://outlayer.test/terms", TERMS_AS_OF: "2027-01-05" };
 const home = createHomeKey(site.origin);
 let asked: Parameters<typeof writtenRules>[0];
 let submitted: { signed_data: object }[];
@@ -19,6 +20,7 @@ let policy: object;
 
 beforeEach(() => {
   vi.stubEnv("NEAR_INTENTS_AGENT_API_KEY", "partner-key");
+  for (const [name, value] of Object.entries(TERMS)) vi.stubEnv(name, value);
   vi.spyOn(console, "warn").mockImplementation(() => {});
   submitted = [];
   change = () => {};
@@ -74,6 +76,18 @@ describe("what the home key signs", () => {
     await expect(rules()).rejects.toThrow();
   });
 
+  it("comes with both sets of terms, and the wallet says which ones its owner accepted", async () => {
+    expect((await rules()).terms).toEqual({ near: TERMS.OWNER_TERMS_URL, outlayer: TERMS.OUTLAYER_TERMS_URL, asOf: "2027-01-05" });
+    expect(asked.name).toBe("Bluetail, terms of 2027-01-05 accepted");
+    expect(asked.name.length).toBeLessThanOrEqual(100); // NEAR takes no more
+  });
+
+  it("isn't written at all without terms to show", async () => {
+    vi.stubEnv("OUTLAYER_TERMS_URL", "");
+    await expect(rules()).rejects.toThrow("no terms");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("names the wallet by the key's fingerprint, so home can find it again", async () => {
     await rules();
     expect(asked.external_user_id).toMatch(/^home-[0-9a-f]{64}$/);
@@ -114,6 +128,8 @@ describe("making the wallet", () => {
     expect(await make()).toEqual({ result: "late" });
     submit = no("owner_proof_invalid", 401);
     expect(await make()).toEqual({ result: "failed" });
+    submit = no("agent_creation_quota_exceeded", 429, true);
+    expect(await make()).toEqual({ result: "full" });
     submit = () => Response.json({}, { status: 202 });
     status = { type: "agent_create", status: "PROCESSING", details: {} };
     expect(await make()).toEqual({ result: "working" });
@@ -134,6 +150,22 @@ it("stays closed until it's switched on, even with a partner key", () => {
   expect(setUpOpen()).toBe(true);
 });
 
-it("takes a limit from $0.10 to $10,000", () => {
-  expect(["0.09", "0.10", "5", "10000", "10000.01"].map((text) => isDailyLimit(parseUsdt(text)!))).toEqual([false, true, true, true, false]);
+it.each([
+  ["OWNER_TERMS_URL", ""],
+  ["OUTLAYER_TERMS_URL", ""],
+  ["OUTLAYER_TERMS_URL", "http://outlayer.test/terms"],
+  ["OWNER_TERMS_URL", "javascript:alert(1)"],
+  ["TERMS_AS_OF", "soon"],
+])("stays closed while %s is %j", (name, value) => {
+  vi.stubEnv("OWN_WALLETS", "open");
+  vi.stubEnv(name, value);
+  expect(setUpOpen()).toBe(false);
+});
+
+it("never locks an owner out: home opens whether or not new wallets can be made", () => {
+  expect([setUpOpen(), homeOpen()]).toEqual([false, true]);
+});
+
+it("takes a limit from $0.10 to $20", () => {
+  expect(["0.09", "0.10", "5", "20", "20.01"].map((text) => isDailyLimit(parseUsdt(text)!))).toEqual([false, true, true, true, false]);
 });

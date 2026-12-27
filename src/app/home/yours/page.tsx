@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Logo } from "@/components/logo";
 import { Closed } from "@/components/home/closed";
 import { YourHome } from "@/components/home/your-home";
-import { setUpOpen } from "@/lib/set-up";
+import { homeOpen } from "@/lib/set-up";
 import site from "@/lib/site.json";
 
 export const metadata: Metadata = { title: `Your home · ${site.name}`, robots: { index: false } };
@@ -21,5 +22,14 @@ export default function YourHomePage() {
 
 async function Open() {
   await connection();
-  return setUpOpen() ? <YourHome /> : <Closed />;
+  return homeOpen() ? (
+    <YourHome />
+  ) : (
+    <>
+      <header className="on-picture relative z-10 px-gutter pt-4 beside:pt-8">
+        <Logo />
+      </header>
+      <Closed />
+    </>
+  );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { LARGEST_LIMIT, SMALLEST_LIMIT } from "@/lib/amounts";
 import { checkedAmount } from "@/lib/pay-form";
 import { parseUsdt } from "@/lib/usdt";
 import { Main, show } from "./parts";
@@ -24,8 +25,8 @@ export function ChooseLimit({ now, onChosen }: { now?: string | null; onChosen: 
       setProblem("That’s the limit already.");
       return field.current?.focus();
     }
-    if (units && units >= parseUsdt("0.10")! && units <= parseUsdt("10000")!) return onChosen(sum);
-    setProblem(units ? "Choose between $0.10 and $10,000." : "Type an amount, such as 7.50.");
+    if (units && units >= parseUsdt(SMALLEST_LIMIT)! && units <= parseUsdt(LARGEST_LIMIT)!) return onChosen(sum);
+    setProblem(units ? `Choose between $${SMALLEST_LIMIT} and $${LARGEST_LIMIT}. It stays small while this is a beta.` : "Type an amount, such as 7.50.");
     field.current?.focus();
   }
 

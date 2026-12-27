@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useEffectEvent, useState, useSyncExternalStore, type ReactNode } from "react";
 import { HomeKeyError, makeHomeKey, type HomeKey, type NoKey } from "@/lib/home-key";
+import { KEEP_UNDER } from "@/lib/amounts";
 import { change } from "@/lib/change";
 import { leaveHome } from "@/lib/introduce";
 import { askForRules, make, readHome } from "@/lib/own-home";
@@ -151,7 +152,7 @@ function MakeKey({ onMade }: { onMade: (home: HomeKey) => void }) {
       <p className="mt-3 text-pretty">
         Save it to <strong className="font-bold">this computer</strong> or a <strong className="font-bold">security key</strong>. Chrome on a Mac says “Your Chrome profile”.
       </p>
-      <p className="mt-3 text-pretty">Don’t lose it. Nobody can replace it, not even us.</p>
+      <p className="mt-3 text-pretty">Don’t lose it. Nobody can replace it, not even us. It works only at {new URL(site.origin).hostname}.</p>
       <Trouble>{why && <><strong className="font-bold">{NO_KEY[why].title}</strong> {NO_KEY[why].text}</>}</Trouble>
       <Main busy={busy} onClick={() => void go()}>
         {busy ? "Waiting for your computer" : why ? "Try again" : "Make the home key"}
@@ -163,6 +164,7 @@ function MakeKey({ onMade }: { onMade: (home: HomeKey) => void }) {
 const WORDS: Words = {
   late: { title: "The time to sign ran out.", text: "Nothing was made. Read the new rules and sign again." },
   failed: { title: "NEAR couldn’t make the wallet.", text: "No money is involved yet. Try again." },
+  full: { title: "No more wallets today.", text: "NEAR lets us make a set number a day. Nothing was made. Come back tomorrow." },
   slow: { title: "NEAR hasn’t finished.", text: "Your signature is safe to send again, and it makes only one wallet." },
   copies: { title: "That key copies itself.", text: "Start again with a key that stays on this computer." },
 };
@@ -188,18 +190,30 @@ function Sign({ home, daily, phone, secret, onReady }: { home: HomeKey; daily: s
       </ul>
       <NearSays>{rules?.summary}</NearSays>
       <p className="mt-4 text-pretty">
-        <strong className="font-bold">You could lose what you put in.</strong> NEAR’s beta is experimental, and nobody has audited this. Keep amounts small. It isn’t offered{" "}
+        <strong className="font-bold">You could lose what you put in.</strong> NEAR’s beta is experimental, and nobody has audited this. Keep it under ${KEEP_UNDER} in all. It isn’t offered{" "}
         <a href="https://docs.near-intents.org/security-compliance/restricted-jurisdictions" className="underline underline-offset-4">
           in some countries
         </a>
         .
       </p>
+      {rules && (
+        <p className="mt-3 text-pretty">
+          Signing accepts <Doc href={rules.terms.near}>NEAR’s Owner Terms</Doc> and <Doc href={rules.terms.outlayer}>OutLayer’s terms</Doc>. OutLayer keeps the wallet for NEAR.
+        </p>
+      )}
       <SignButton signing={signing} words={WORDS} working="NEAR is putting the limit in force">
         Accept and sign
       </SignButton>
     </>
   );
 }
+
+/** In a tab of its own, so reading it doesn't lose a signature that has minutes to live. */
+const Doc = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+    {children}
+  </a>
+);
 
 function Finish({ daily }: { daily: string }) {
   const [units, setUnits] = useState<bigint>(0n);

@@ -132,7 +132,7 @@ Each needs the partner key and a few dollars of USDT. `pnpm live-test` runs them
 5. Does a payment signed by a key made in the browser pass? On an iPhone and on an Android phone?
 6. Which devices offer a passkey that doesn't sync?
 7. Answered 2026-12-25: a cancelled phone gets `401 grant_proof_invalid` ([capture](evidence/2026-12-25-from-home.md)).
-8. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and the public docs link neither. Ask NEAR if the partner portal doesn't show them.
+8. Where are NEAR's Owner Terms and OutLayer's terms? NEAR's kit says an owner must see both before signing, and that we keep proof they accepted. Looked again 2026-12-27: the docs, near-intents.org, near.com and outlayer.ai show neither (`outlayer.ai/terms` is their home page). Until NEAR says where they are, set-up can't open (D-035).
 
 ## Environment
 
@@ -143,6 +143,7 @@ Names and purposes only.
 | `NEAR_INTENTS_AGENT_API_KEY` | NEAR partner key. Server only | [Partner portal](https://partners.near-intents.org/) |
 | `DEMO_WALLET_ID`, `DEMO_GRANT_ID`, `DEMO_PHONE_KEY`, `DEMO_RECIPIENT` | The public wallet. All four or none | `pnpm live-test demo` writes them, except the address, which is ours to choose |
 | `DEMO_SPARE_WALLET_ID`, `DEMO_SPARE_GRANT_ID`, `DEMO_SPARE_PHONE_KEY` | Optional. A second public wallet that opens by itself when the first can't be robbed honestly (D-024). All three or none | `pnpm live-test demo`, run for the second wallet |
-| `OWN_WALLETS` | `open` lets people set up their own wallet. Anything else keeps it closed (D-021) | Us |
+| `OWN_WALLETS` | `open` lets people set up their own wallet, once there are terms to show. Anything else keeps it closed (D-021, D-035) | Us |
+| `OWNER_TERMS_URL`, `OUTLAYER_TERMS_URL`, `TERMS_AS_OF` | The two sets of terms an owner accepts by signing, and the day we last read them. All three or set-up stays closed | NEAR |
 | `NEAR_INTENTS_AGENT_API_URL` | Optional. NEAR's API address, if it ever changes | Defaults to `https://api.agentsonintents.com` |
 | `BNB_CHAIN_URL` | Optional. Where BNB Chain is read from | Defaults to `https://bsc-dataseed.bnbchain.org` |

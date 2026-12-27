@@ -149,7 +149,7 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** Asking for both caps: a second number to explain, which doesn't change what a thief gets in a day.
 **Consequences:** One refused payment tells the owner about one number. After a year the phone has to be let in again.
 
-## D-021 · Set-up stays closed until it's switched on · 2026-12-25 · accepted
+## D-021 · Set-up stays closed until it's switched on · 2026-12-25 · superseded by D-035
 
 **Context:** Set-up lets anyone put real money into a beta that nobody has audited. Changing the limit, cancelling a phone and moving savings out aren't built yet.
 **Decision:** `/setup`, signing in at home and the pairing notes work only while `OWN_WALLETS=open`. The live site doesn't set it.
@@ -255,3 +255,11 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** Refusing $1 with no money added: after one or two visitors the wallet would hold less than that. Raising the limits instead: more to lose each day, and the same doubt about $50.
 **Consequences:** Replaces D-017, and the $0.30 in D-024. The public wallet is topped up before it falls below $5. Below that, the page at home stops saying that the $5 was there.
 **Evidence:** `src/lib/demo.test.ts`, `src/lib/amounts.ts`
+
+## D-035 · Anyone may make a small wallet, once there are terms to show · 2026-12-27 · accepted
+
+**Context:** Set-up works and was closed (D-021), so nobody but us could make a wallet. What it was waiting for is built: changing the limit, cancelling a phone and sending everything out. Two things still stood in the way. Closing set-up also closed home, so an owner's money would have been out of reach until we opened it again. And NEAR asks that an owner sees its Owner Terms and OutLayer's terms before signing, and that we keep proof they accepted. We can't find either published.
+**Decision:** Set-up can open to everyone, with these rules. Home opens for whoever has a wallet, whether or not new ones can be made. The day's limit goes up to $20, and the page asks owners to keep less than $20 at home. Both sets of terms are linked above the signature, and the wallet's name at NEAR says which day's terms its owner accepted. While either link is missing, set-up stays closed, whatever the switch says.
+**Alternatives:** Opening without the terms, with only our own warning: NEAR asks for more than that. Keeping it closed until an audit: then nobody can check that it works for them. A hard cap on what's at home: an address on BNB Chain takes whatever is sent to it.
+**Consequences:** Replaces D-021, and the $10,000 in D-020. NEAR makes 100 wallets a day for us, and the page says so when they run out. A home key works at one web address only, so the site has to stay up for as long as anyone keeps money in it.
+**Evidence:** `src/lib/set-up.test.ts`, `src/app/api/no-balance.test.ts`

@@ -1,6 +1,6 @@
 import type { HomeKey } from "@/lib/home-key";
 import { readPhoneNote } from "@/lib/pair";
-import { isDailyLimit, setUpOpen, writeRules } from "@/lib/set-up";
+import { isDailyLimit, isFull, setUpOpen, writeRules } from "@/lib/set-up";
 import { parseUsdt } from "@/lib/usdt";
 
 export const maxDuration = 60;
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
     const { credentialId, publicKey } = sent.home;
     return Response.json(await writeRules({ home: { credentialId, publicKey }, daily, phone }));
   } catch (error) {
+    if (isFull(error)) return Response.json({ error: "full" }, { status: 409 });
     console.error("NEAR didn't write the rules:", error instanceof Error ? error.message : "unknown");
     return Response.json({ error: "unreadable" }, { status: 503 });
   }

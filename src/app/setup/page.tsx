@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
-import { Closed } from "@/components/home/closed";
-import { Inside } from "@/components/home/inside";
+import { Closed, Room } from "@/components/home/closed";
 import { SetUp } from "@/components/home/set-up";
 import { setUpOpen } from "@/lib/set-up";
 import site from "@/lib/site.json";
@@ -16,7 +15,7 @@ export default function SetUpPage() {
       <header className="on-picture relative z-10 px-gutter pt-4 beside:pt-8">
         <Logo />
       </header>
-      <Suspense fallback={<NotYet />}>
+      <Suspense fallback={<Waiting />}>
         <Open />
       </Suspense>
     </main>
@@ -25,16 +24,12 @@ export default function SetUpPage() {
 
 async function Open() {
   await connection(); // whether it's open is read when someone comes, not when the page is built
-  return setUpOpen() ? <SetUp /> : <NotYet closed />;
+  return setUpOpen() ? <SetUp /> : <Closed />;
 }
 
 /** The same page with an empty sheet, so nothing jumps when the answer comes. */
-function NotYet({ closed = false }: { closed?: boolean }) {
-  return (
-    <div className="contents beside:my-auto beside:ml-gutter beside:block beside:w-column beside:py-8">
-      <h1 className="relative z-10 mt-3 px-gutter font-display text-display font-semibold text-balance beside:mt-0 beside:px-0 beside:text-display-wide">Keep the rest at home.</h1>
-      <Inside coin={false} />
-      {closed ? <Closed /> : <section className="panel-home min-h-96" aria-busy />}
-    </div>
-  );
-}
+const Waiting = () => (
+  <Room>
+    <section className="panel-home min-h-96" aria-busy />
+  </Room>
+);

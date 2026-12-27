@@ -2,14 +2,15 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { HomeKeyError, askHomeKey, type HomeAnswer, type NoKey, type WhatToSign } from "@/lib/home-key";
+import { Refusal } from "@/lib/own-home";
 import { Main, Trouble, clock } from "./parts";
 
 // Every signature at home goes the same way: NEAR writes it down, the owner reads it, the home key
 // signs it, and it's done when NEAR says so.
 
 type Written = { ticket: string; toSign: WhatToSign; summary: string; signBefore: string };
-type Answer = { result: "ready" } | { result: "working" | "late" | "wrong_key" | "failed" } | { result: "wait"; until: string | null };
-type At = "writing" | "unreachable" | "ready" | "signing" | "working" | "slow" | "late" | "failed" | "wait" | NoKey;
+type Answer = { result: "ready" } | { result: "working" | "late" | "wrong_key" | "failed" | "full" } | { result: "wait"; until: string | null };
+type At = "writing" | "unreachable" | "ready" | "signing" | "working" | "slow" | "late" | "failed" | "full" | "wait" | NoKey;
 
 export type Words = Partial<Record<At, { title: string; text: string }>>;
 
@@ -27,9 +28,9 @@ export function useSigning<W extends Written, A extends Answer>({ write, send, o
 
   const [round, setRound] = useState<{ after: At }>({ after: "ready" });
   const ask = useEffectEvent(async (after: At) => {
-    const next = await write().catch(() => null);
-    setWritten(next);
-    setAt(next ? after : "unreachable");
+    const next = await write().catch((error: unknown) => (error instanceof Refusal && error.status === 409 ? "full" : null));
+    setWritten(next === "full" ? null : next);
+    setAt(next === "full" ? "full" : next ? after : "unreachable");
   });
   useEffect(() => {
     const first = setTimeout(() => void ask(round.after));
@@ -83,7 +84,7 @@ const USUAL: Words = {
 export function SignButton({ signing: { at, until, sign }, words, working, children }: { signing: Pick<ReturnType<typeof useSigning>, "at" | "until" | "sign">; words?: Words; working: string; children: ReactNode }) {
   const wait = { title: "NEAR isn’t ready for another change.", text: until ? `It takes one every few minutes. Sign again at ${clock(until)}.` : "It takes one every few minutes. Try again soon." };
   const trouble = at === "wait" ? wait : (words?.[at] ?? USUAL[at]);
-  const says: Partial<Record<At, string>> = { writing: "NEAR is writing it down", signing: "Waiting for your home key", working, unreachable: "Try again", slow: "Ask NEAR again" };
+  const says: Partial<Record<At, string>> = { writing: "NEAR is writing it down", signing: "Waiting for your home key", working, unreachable: "Try again", full: "Try again", slow: "Ask NEAR again" };
   return (
     <>
       <Trouble>

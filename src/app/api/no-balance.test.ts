@@ -11,7 +11,9 @@ import { POST as openForPayment } from "./home/payment/route";
 import * as phone from "./home/phone/route";
 import { GET as readHome } from "./home/route";
 import { POST as signed } from "./home/signed/route";
-import { POST as signIn } from "./home/session/route";
+import { GET as question, POST as signIn } from "./home/session/route";
+import { POST as makeWallet } from "./home/wallet/route";
+import { POST as writeRules } from "./home/wallet/rules/route";
 import { POST as receive } from "./wallets/[id]/address/route";
 import { GET as find, POST as pay } from "./wallets/[id]/payments/route";
 import { GET as readToday } from "./wallets/[id]/today/route";
@@ -252,4 +254,12 @@ describe("an owner's phone, which knows its wallet's ID", () => {
     const refused = await signIn(request({ method: "POST", body: JSON.stringify(answer) }));
     expect([refused.status, refused.headers.get("set-cookie")]).toEqual([403, null]);
   });
+});
+
+it("with set-up closed, an owner can still open home, and nobody can make a wallet", async () => {
+  const asking = (body = "{}") => new Request("https://bluetail.test", { method: "POST", body });
+  expect((await question(new Request("https://bluetail.test"))).status).toBe(200);
+  expect((await signIn(asking())).status).toBe(400); // listens, and this isn't an answer from a home key
+  expect((await writeRules(asking())).status).toBe(404);
+  expect((await makeWallet(asking())).status).toBe(404);
 });
