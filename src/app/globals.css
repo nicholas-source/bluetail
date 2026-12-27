@@ -280,9 +280,10 @@
     width: calc(1020 * var(--u));
   }
 
-  /* A tall page shows more wall and floor than the picture has, so its ends fade into the page. */
+  /* A tall page shows more wall and floor than the picture has, and a short one makes it narrower than the screen. So all four sides fade into the page. */
   .picture-inside .picture-plate {
-    mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
+    mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
   }
 
   @media (min-width: 60rem) and (min-aspect-ratio: 5/4) {
