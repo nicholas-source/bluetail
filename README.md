@@ -14,7 +14,7 @@ _The live site on 27 December 2026, just after NEAR refused $5. The wallet held 
 
 | What we say | How to check |
 |---|---|
-| Whoever has the phone gets today's limit, and no more | Ask [the live page](https://bluetail-wallet.vercel.app) for $5, and NEAR refuses. The page at home then shows that the money was there. Ask for $0.10, and it arrives on BNB Chain. [What happened when we did](docs/evidence/2026-12-25-the-public-wallet.md) |
+| Whoever has the phone gets today's limit, and no more | Ask [the live page](https://bluetail-wallet.vercel.app) for $5, and NEAR refuses. The page at home then shows that the money was there. Ask for $0.10, and it arrives on BNB Chain. [What happened when we did](docs/evidence/2026-12-27-five-dollars-that-were-there.md) |
 | They can't see the rest | Run `pnpm test`, which needs no key. [One test](src/app/api/no-balance.test.ts) puts the balance in every answer NEAR gives, and fails if any of it reaches a phone |
 | They can't raise the limit | [We signed a $50 limit with the phone's key](docs/evidence/2026-12-26-only-the-home-key.md), and NEAR refused it |
 | A payment doesn't lead back to the savings | [Two real payments on BNB Chain](docs/evidence/2026-12-25-the-limit-held.md), and what they show |
