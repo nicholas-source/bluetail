@@ -4,17 +4,17 @@
 
 A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can send a small amount each day. The key that changes that stays at home, and the phone is never told how much is there.
 
-**[Try to rob it](https://bluetail-wallet.vercel.app).** You're holding someone's unlocked phone, with real USDT behind it. Ask for $50 and NEAR refuses. Then open the page the phone never showed you.
+**[Try to rob it](https://bluetail-wallet.vercel.app).** You're holding someone's unlocked phone, with real USDT behind it. Ask for $5 and NEAR refuses, though the $5 is there. Then open the page the phone never showed you.
 
-[![The page after asking for $50. Left today: $0.40 of a $0.50 limit. "Refused. NEAR won’t let this phone send $50 today. Nothing moved." In the picture, a gold coin has stopped inside a doorway.](docs/images/refused.jpg)](https://bluetail-wallet.vercel.app)
+[![The page after asking for $5. Left today: $0.50 of a $0.50 limit. "Refused. NEAR won’t let this phone send $5 today. Nothing moved." In the picture, a gold coin has stopped inside a doorway.](docs/images/refused.jpg)](https://bluetail-wallet.vercel.app)
 
-_The live site on 26 December 2026, just after NEAR refused $50._
+_The live site on 27 December 2026, just after NEAR refused $5. The wallet held $9.91._
 
 ## Check it yourself
 
 | What we say | How to check |
 |---|---|
-| Whoever has the phone gets today's limit, and no more | Ask [the live page](https://bluetail-wallet.vercel.app) for $50, and NEAR refuses. Ask for $0.10, and it arrives on BNB Chain. [What happened when we did](docs/evidence/2026-12-25-the-public-wallet.md) |
+| Whoever has the phone gets today's limit, and no more | Ask [the live page](https://bluetail-wallet.vercel.app) for $5, and NEAR refuses. The page at home then shows that the money was there. Ask for $0.10, and it arrives on BNB Chain. [What happened when we did](docs/evidence/2026-12-25-the-public-wallet.md) |
 | They can't see the rest | Run `pnpm test`, which needs no key. [One test](src/app/api/no-balance.test.ts) puts the balance in every answer NEAR gives, and fails if any of it reaches a phone |
 | They can't raise the limit | [We signed a $50 limit with the phone's key](docs/evidence/2026-12-26-only-the-home-key.md), and NEAR refused it |
 | A payment doesn't lead back to the savings | [Two real payments on BNB Chain](docs/evidence/2026-12-25-the-limit-held.md), and what they show |
