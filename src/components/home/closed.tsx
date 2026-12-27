@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Inside } from "./inside";
 
@@ -18,7 +19,12 @@ export function Closed() {
     <Room>
       <section className="panel-home">
         <h2 className="font-display text-h2 font-bold">Not open yet</h2>
-        <p className="mt-2 text-pretty">You’ll make your own wallet here. We’re still testing with our own money, so please don’t send any of yours.</p>
+        <p className="mt-2 text-pretty">
+          You’ll make your own wallet here. It works, and an owner has used it with real money. It opens once we can show you the terms you’d be signing.
+        </p>
+        <Link href="/" className="button-main mt-5">
+          Rob ours instead
+        </Link>
       </section>
     </Room>
   );

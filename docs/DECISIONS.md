@@ -263,3 +263,10 @@ Append-only. To change a decision, add a new entry that supersedes it.
 **Alternatives:** Opening without the terms, with only our own warning: NEAR asks for more than that. Keeping it closed until an audit: then nobody can check that it works for them. A hard cap on what's at home: an address on BNB Chain takes whatever is sent to it.
 **Consequences:** Replaces D-021, and the $10,000 in D-020. NEAR makes 100 wallets a day for us, and the page says so when they run out. A home key works at one web address only, so the site has to stay up for as long as anyone keeps money in it.
 **Evidence:** `src/lib/set-up.test.ts`, `src/app/api/no-balance.test.ts`
+
+## D-036 · Set-up stays closed through judging unless the terms turn up · 2026-12-27 · accepted
+
+**Context:** D-035 lets set-up open once there are terms to show. We've found neither set, and an answer may not come in time.
+**Decision:** We plan as if it won't. The site, the README and the film say that making your own wallet is closed. The site says why, and sends visitors to the public wallet, which anyone can try to rob.
+**Alternatives:** Opening with only our own warning: people would sign without seeing what they accept. Waiting for an answer before finishing: everything else would wait too.
+**Consequences:** If the links arrive before the deadline, set-up can open under D-035.

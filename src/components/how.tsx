@@ -97,7 +97,7 @@ export function How() {
             <li>From home, the owner has sent everything out and cancelled a phone. Changing the limit has worked too, so far with test keys.</li>
           </Facts>
           <Facts name="Know before you use it">
-            <li>You can’t make your own wallet yet. It works, and we’re testing it before we open it to everyone.</li>
+            <li>You can’t make your own wallet yet. It works, and it opens once we can show you the terms you’d be signing.</li>
             <li>It protects your money, not you. If they take you to your home key, it can’t help.</li>
             <li>It runs on NEAR’s experimental beta, and nobody has audited it.</li>
             <li>NEAR and our server can see the balance. The phone can’t.</li>

@@ -63,7 +63,7 @@ On NEAR's real service, so far with test keys made in software:
 
 Not yet:
 
-- You can't make your own wallet. Set-up works, and it's closed while we test it.
+- You can't make your own wallet. Set-up works, and it stays closed until we can show owners the terms they'd be signing ([why](docs/DECISIONS.md)).
 - No Android phone has tried it.
 - Nobody has audited it.
 
