@@ -94,7 +94,7 @@ export function How() {
           <Facts name="Works now">
             <li>The wallet above is real, and so is its USDT. It gives up $0.10 an hour and $0.50 a day at most.</li>
             <li>An owner has made a wallet on a Mac, and an iPhone has paid from it.</li>
-            <li>From home, the owner has sent everything out. Cancelling the phone and changing its limit have worked too, so far with test keys.</li>
+            <li>From home, the owner has sent everything out and cancelled a phone. Changing the limit has worked too, so far with test keys.</li>
           </Facts>
           <Facts name="Know before you use it">
             <li>You can’t make your own wallet yet. It works, and we’re testing it before we open it to everyone.</li>

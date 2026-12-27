@@ -54,10 +54,11 @@ On the live site, with real USDT:
 - Anyone can try to rob [the public wallet](https://bluetail-wallet.vercel.app).
 - A Mac's home key made a wallet, and an iPhone paid from it ([the first payment](docs/evidence/2026-12-25-a-real-phone.md)).
 - From home, the owner sent out the last $0.81, past a $0.50 limit ([what happened](docs/evidence/2026-12-25-everything-out.md)).
+- From home, the owner cancelled an iPhone, and its Send button went away by itself ([both screens](docs/evidence/2026-12-27-cancelled-from-home.md)).
 
 On NEAR's real service, so far with test keys made in software:
 
-- From home: cancel a phone, change its limit, let in a new one ([what happened](docs/evidence/2026-12-25-from-home.md)).
+- From home: change a phone's limit, or let a new phone take its place ([what happened](docs/evidence/2026-12-25-from-home.md)).
 - NEAR refuses a payment that was changed after signing, or signed by another key ([what came back](docs/evidence/2026-12-25-refusals.md)).
 
 Not yet:
