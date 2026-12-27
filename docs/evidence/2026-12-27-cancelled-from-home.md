@@ -1,6 +1,6 @@
 # A phone cancelled from home, 2026-12-27
 
-The live site, a Mac and an iPhone, with both screens recorded at once. Real USDT, NEAR's real service, and keys made by the devices themselves. Times are UTC, read from the recordings, so they can be a second or two out.
+The live site, a Mac and an iPhone, with both screens recorded at once. Real USDT, NEAR's real service, and keys made by the devices themselves. Times are UTC. The last three are measured frame by frame and lined up by the clock on the iPhone and each recording's start time, so they can be a second out.
 
 | When | On the Mac | On the iPhone |
 |---|---|---|
@@ -9,9 +9,9 @@ The live site, a Mac and an iPhone, with both screens recorded at once. Real USD
 | 10:45 | It asked "Does your phone show this number?" and showed 8253 | It showed 8253 |
 | 10:45 | The home key signed the rules. "Your phone can pay now." | "Left today $1.00 of $1.00" |
 | By 11:03 | "$3.00 is at home" | |
-| 11:03:47 | The owner pressed "Cancel the phone" | Still "Left today $1.00" |
-| 11:03:50 | "The phone is cancelled. It can't send any more." $3.00 was still at home | |
-| 11:04:20 | | Nobody touched it. It changed by itself to "This phone can't pay any more" |
+| 11:03:49 | The owner pressed "Cancel the phone" | Still "Left today $1.00" |
+| 11:03:52 | "The phone is cancelled. It can't send any more." $3.00 was still at home | |
+| 11:04:20, about 31 seconds after the press | | Nobody touched it. It changed by itself to "This phone can't pay any more" |
 
 The iPhone asks again every 30 seconds, so its screen can be that far behind.
 
