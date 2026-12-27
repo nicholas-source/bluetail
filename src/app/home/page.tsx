@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { Suspense } from "react";
 import { Logo } from "@/components/logo";
 import { Clock } from "@/components/clock";
 import { Room } from "@/components/room";
 import { Beyond, Through } from "@/components/through";
 import { Title } from "@/components/title";
-import { demoWallets, openWallet } from "@/lib/demo";
+import { AT_HOME, demoWallets, openWallet } from "@/lib/demo";
 import { gold, goldInWords } from "@/lib/gold";
 import { near } from "@/lib/near";
 import site from "@/lib/site.json";
@@ -17,7 +17,9 @@ export const metadata: Metadata = { title: `At home · ${site.name}`, robots: { 
 
 async function atHome(): Promise<{ units: string; readAt: string } | null> {
   "use cache";
-  cacheLife("minutes");
+  // Read again as soon as a payment lands. A browser that has seen it keeps it for half a minute, which is less than a payment takes.
+  cacheTag(AT_HOME);
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   const demo = await openWallet();
   if (!demo) return null;
   const { balances } = await near().getBalances(demo.walletId, { asset: USDT });

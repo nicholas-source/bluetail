@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { revalidateTag } from "next/cache";
 import { limitPolicy, onePaymentPolicy } from "@/lib/limit";
 import { USDT, parseUsdt } from "@/lib/usdt";
 import { GET as readDemo } from "./demo/route";
@@ -15,6 +16,8 @@ import { POST as receive } from "./wallets/[id]/address/route";
 import { GET as find, POST as pay } from "./wallets/[id]/payments/route";
 import { GET as readToday } from "./wallets/[id]/today/route";
 import { GET as follow } from "./wallets/[id]/payments/[payment]/route";
+
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
 // The claim's second half: whoever holds the phone can't see the rest. Every answer NEAR gives here
 // carries the balance somewhere, and none of our answers to a phone or the public page may.
@@ -155,6 +158,19 @@ describe("nothing a phone or the public page receives shows the balance", () => 
     const response = await follow(request(), { params: Promise.resolve({ id: WALLET, payment: PAYMENT }) });
     expect(response.status).toBe(503);
     expect(await response.text()).toBe('{"error":"unreadable"}');
+  });
+
+  it("has the page at home read again when a public wallet's payment lands, and only then", async () => {
+    const news = async (status: string) => {
+      vi.mocked(revalidateTag).mockClear();
+      answers.status = () => Response.json(withdraw(status));
+      await follow(request(), { params: Promise.resolve({ id: WALLET, payment: PAYMENT }) });
+      return vi.mocked(revalidateTag).mock.calls;
+    };
+    expect(await news("PROCESSING")).toEqual([]);
+    expect(await news("SUCCESS")).toEqual([["at-home", { expire: 0 }]]);
+    vi.stubEnv("DEMO_WALLET_ID", "d".repeat(64));
+    expect(await news("SUCCESS")).toEqual([]);
   });
 
   it("someone else's payment", async () => {

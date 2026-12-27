@@ -8,6 +8,8 @@ import { USDT, parseUsdt } from "./usdt.ts";
 // with them, so a refusal is NEAR's and not ours. Their home keys aren't here, or on any server.
 
 export type DemoWallet = { walletId: string; grantId: string; phoneKey: PublicJwk & { d: string }; recipient: string };
+/** Marks what /home last read, so a payment that lands can have it read again. */
+export const AT_HOME = "at-home";
 type Env = Record<string, string | undefined>;
 
 function wallet(walletId?: string, grantId?: string, phoneKey?: string, recipient?: string): DemoWallet {

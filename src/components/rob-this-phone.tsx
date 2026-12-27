@@ -204,8 +204,10 @@ export function RobThisPhone({ initial }: { initial: Today | null }) {
               </Through>
             )}
             {state?.at === "arrived" && state.tx && (
-              <a href={`https://bscscan.com/tx/${state.tx}`} className="link text-small">
+              // A tab of its own: coming back to this page could lose the answer, and the way home with it.
+              <a href={`https://bscscan.com/tx/${state.tx}`} target="_blank" rel="noopener" className="link text-small">
                 Check it on BscScan
+                <span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
             {ownAddress === null && state?.at !== "arrived" && (
