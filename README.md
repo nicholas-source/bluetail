@@ -12,6 +12,19 @@ A USDT wallet for BNB Chain, built on NEAR confidential intents. The phone can s
 
 _The live site on 27 December 2026, just after NEAR refused $5. The wallet held $9.91._
 
+## The track's three criteria, answered
+
+Built for the BNB Privacy Hackathon, NEAR Intents track (Confidential Intents), as an entry in confidential payments. The criteria are quoted from [the event page](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
+
+**Originality:** _"Use confidential intents in a distinctly new way and explain what the design adds."_
+Confidential balances usually hide money from strangers online. This one hides it from the phone in your own hand, and NEAR holds that phone to a daily limit it can't raise. Proof: [we signed a $50 limit with the phone's key, and NEAR refused it](docs/evidence/2026-12-26-only-the-home-key.md). More: [what's new about it](#whats-new-about-it).
+
+**Real-world applicability:** _"Identify the target user and show how confidentiality solves a real problem."_
+It's for people who keep their savings in USDT, on the phone they carry. An unlocked wallet shows everything and can send everything. Here the phone never learns the balance, so it can't show a thief what else is there. Proof: [NEAR refused $5 that was in the wallet, and the refusal didn't say it was there](docs/evidence/2026-12-27-five-dollars-that-were-there.md). More: [who it's for](#who-its-for).
+
+**Production readiness:** _"Show a working flow and explain what is ready to use today."_
+The flow runs on mainnet with real USDT: a home key made a wallet, an iPhone paid from it, and the owner cancelled that phone from home. Anyone can try the public wallet now, with nothing to install. You can't make your own wallet yet, and nobody has audited it. Proof: [the first payment from a real phone](docs/evidence/2026-12-25-a-real-phone.md). More: [what works today, and what doesn't yet](#what-works-today).
+
 ## Check it yourself
 
 | What we say | How to check |

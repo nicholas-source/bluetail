@@ -14,7 +14,15 @@ An ordinary wallet shows everything and can send everything, so it's one to leav
 
 ## Status
 
-In development. The public page is open, with a real wallet and real USDT behind it. NEAR's own service refuses $5 and $1 from its phone, and lets out $0.10 an hour and $0.50 a day at most. A Mac's home key has set up a wallet through the live site, and an iPhone has paid from it. No Android phone has tried it, and making your own wallet isn't open to the public yet. It runs on NEAR's experimental beta, and nothing has been audited.
+Live on mainnet, with real USDT. Built for the BNB Privacy Hackathon, NEAR Intents track, confidential payments.
+
+What works today:
+
+- Anyone can try to rob the public wallet, with nothing to install. NEAR's own service refuses $5 and $1 from its phone, and lets out $0.10 an hour and $0.50 a day at most.
+- A Mac's home key has set up a wallet through the live site, and an iPhone has paid from it.
+- From home, the owner has sent everything out and cancelled a phone.
+
+What doesn't yet: making your own wallet isn't open to the public, and no Android phone has tried it. It runs on NEAR's experimental beta, and nothing has been audited.
 
 ## How it works
 
